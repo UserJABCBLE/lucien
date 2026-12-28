@@ -99,3 +99,16 @@ button{font:inherit;color:inherit}
 .doc .f-dodum{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 .doc .f-pen{font-family:"Nanum Pen Script","Gowun Batang",cursive;--fz:1.5;line-height:1.45;font-style:normal}
 .doc .f-pen i{font-style:normal}
+
+/* 비밀번호 입력 */
+.lockbox{display:grid;gap:8px;border:1px solid var(--line);background:#fffef9;padding:18px 18px 14px;margin:6px 0 18px;max-width:30em}
+.doc .lockbox{margin:2em auto;text-indent:0}
+.lk-l{font-size:15px;color:var(--soft)}
+.lk-row{display:flex;gap:8px}
+.lockbox input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;min-height:44px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:2px}
+.lockbox input:focus{outline:2px solid var(--gold);outline-offset:0}
+.lockbox button{flex:none;min-height:44px;padding:0 18px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font:inherit;font-size:15px;cursor:pointer}
+.lockbox button:disabled{opacity:.5}
+.lk-msg{font-size:13px;color:#a33;min-height:1.2em}
+.lk-ic{font-size:.8em;vertical-align:.08em}
+.lk-note{background:#f6f0e2;border:1px solid var(--line);padding:12px 14px;font-size:14px;margin:0 0 24px}

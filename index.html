@@ -13,6 +13,7 @@
 /* 복사 방지: 선택·길게누르기·끌기·인쇄 막기 */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 img,svg{-webkit-user-drag:none;user-drag:none}
+input{-webkit-user-select:text;user-select:text}
 @media print{body{display:none!important}}
 </style>
 </head>
@@ -32,11 +33,12 @@ img,svg{-webkit-user-drag:none;user-drag:none}
 <div id="yt" aria-hidden="true"></div>
 
 <script src="assets/codec.js"></script>
+<script src="assets/lock.js"></script>
 <script>
 {
 /* ── 복사 방지 ── */
 ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(ev =>
-  document.addEventListener(ev, e => e.preventDefault()));
+  document.addEventListener(ev, e => { if (!(e.target.closest && e.target.closest('input'))) e.preventDefault(); }));
 document.addEventListener('keydown', e => {
   const k = (e.key || '').toLowerCase();
   if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'p', 'u'].includes(k)) e.preventDefault();
@@ -59,10 +61,54 @@ const fresh = path => fetch(`${path}?v=${Date.now()}`, {cache: 'no-store'})
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
   .then(LogCodec.decode);
 const bodies = {};
-function getBody(id) {
-  if (!bodies[id]) bodies[id] = fresh(`posts/${id}.txt`).then(o => o.html).catch(e => { delete bodies[id]; throw e; });
+function getBody(id) {   // {html} 또는 {enc: 잠긴 본문}
+  if (!bodies[id]) bodies[id] = fresh(`posts/${id}.txt`).catch(e => { delete bodies[id]; throw e; });
   return bodies[id];
 }
+/* ── 비밀번호 (이 창에서만 기억, 새로 열면 다시 묻는다) ── */
+const pwS = {}, pwP = {}, opened = {};   // 게시판 비밀번호, 글 비밀번호, 이미 연 본문
+let wantId = null;                       // 링크로 바로 들어온 비밀 게시판 글
+const lockForm = (kind, id, label) => `<form class="lockbox" data-kind="${kind}" data-id="${esc(id)}" autocomplete="off">
+  <label class="lk-l" for="pw-${kind}-${esc(id)}">${label}</label>
+  <span class="lk-row"><input type="password" id="pw-${kind}-${esc(id)}" required placeholder="비밀번호" aria-label="비밀번호">
+  <button type="submit">열기</button></span><span class="lk-msg" role="status"></span></form>`;
+async function unlockSeries(s, pw) {
+  const inner = await LogLock.decrypt(s.lock, pw);   // 틀리면 여기서 실패
+  pwS[s.id] = pw;
+  (inner.posts || []).forEach(p => { if (!byId(p.id)) D.posts.push({...p, series: s.id}); });
+}
+async function openBody(p) {      // 본문을 풀 수 있으면 html, 아니면 null
+  if (opened[p.id]) return opened[p.id];
+  const o = await getBody(p.id);
+  if (o.html != null) return (opened[p.id] = o.html);
+  const pw = p.plock ? pwP[p.id] : pwS[p.series];
+  if (!pw) return null;
+  return (opened[p.id] = (await LogLock.decrypt(o.enc, pw)).html);
+}
+sheet.addEventListener('submit', async e => {
+  const f = e.target.closest('.lockbox'); if (!f) return;
+  e.preventDefault();
+  const pw = f.querySelector('input').value, msg = f.querySelector('.lk-msg'), btn = f.querySelector('button');
+  if (!pw) return;
+  if (f.dataset.kind === 'post' && current) playFor(current, true);   // 누른 순간 음악을 시작해 둔다
+  btn.disabled = true; msg.textContent = '여는 중…';
+  try {
+    if (f.dataset.kind === 'series') {
+      const s = D.series.find(x => x.id === f.dataset.id);
+      await unlockSeries(s, pw);
+      if (wantId && byId(wantId)) { const id = wantId; wantId = null; go(id); return; }
+      renderHome(true);
+    } else {
+      const p = byId(f.dataset.id), o = await getBody(p.id);
+      opened[p.id] = (await LogLock.decrypt(o.enc, pw)).html; pwP[p.id] = pw;
+      if (current === p) { $('#doc').innerHTML = opened[p.id]; music.hidden = !p.bgm; }
+    }
+  } catch (err) {
+    btn.disabled = false; msg.textContent = '비밀번호가 맞지 않아요.';
+    if (f.dataset.kind === 'post') pauseMusic();
+    f.querySelector('input').select();
+  }
+});
 
 /* ── 조회수 (GoatCounter: 사이트 설정에 코드가 있을 때만) ── */
 let gc = '';
@@ -87,9 +133,11 @@ function count(path, title) {
 }
 
 /* ── 목록 ── */
-function renderHome() {
+function renderHome(quiet) {
   document.title = D.site.title;
   const groups = D.series.map(s => {
+    if (s.lock && !pwS[s.id]) return `<section class="series"><h2>${esc(s.name)} <span class="lk-ic" aria-label="비밀 게시판">🔒</span></h2>
+      ${lockForm('series', s.id, '비밀번호를 넣으면 글이 보여요.')}</section>`;
     const items = D.posts.filter(p => p.series === s.id);
     if (!items.length) return '';
     return `<section class="series"><h2>${esc(s.name)}</h2>
@@ -97,15 +145,16 @@ function renderHome() {
       <ol class="list">${items.map(p => `<li><a href="#log-${esc(p.id)}" data-id="${esc(p.id)}">
         <span class="no">${esc(p.id)}</span>
         <span class="ttl">${esc(p.title)}<span>${esc(p.hanja)}</span></span>
-        <span class="ex">${esc(p.excerpt)}</span>
+        <span class="ex">${p.plock ? '🔒 비밀번호가 걸린 글이에요.' : esc(p.excerpt)}</span>
         <span class="meta"><span>${fmt(p.chars)}자</span>${p.bgm ? '<span>♪ BGM</span>' : ''}</span>
       </a></li>`).join('')}</ol></section>`;
   }).join('');
   sheet.innerHTML = `<div class="view">
     <header class="site-head"><h1>${esc(D.site.title)}</h1><p>${esc(D.site.subtitle)}</p></header>
+    ${wantId ? '<p class="lk-note">찾으시는 글은 비밀 게시판에 있어요. 아래에서 비밀번호를 넣으면 바로 열려요.</p>' : ''}
     ${groups || '<p class="loading">아직 올라온 글이 없어요.</p>'}</div>`;
   music.hidden = true;
-  count('/', D.site.title);
+  if (!quiet) count('/', D.site.title);
 }
 
 /* ── 글 ── */
@@ -127,10 +176,12 @@ function renderPost(p) {
       ${next ? `<a class="nx" href="#log-${esc(next.id)}" data-id="${esc(next.id)}"><small>다음 글 →</small>${esc(next.id)}. ${esc(next.title)}</a>` : ''}
     </nav>
     <button class="tolist" type="button" data-home>목록으로</button></div>`;
-  music.hidden = !p.bgm;
-  getBody(p.id).then(html => {
+  music.hidden = !p.bgm || (p.plock && !opened[p.id]);
+  openBody(p).then(html => {
+    if (current !== p) return;
     // 본문은 관리자 화면의 변환기가 만든 정해진 태그만 담는다
-    if (current === p) $('#doc').innerHTML = html;
+    if (html != null) { $('#doc').innerHTML = html; music.hidden = !p.bgm; }
+    else $('#doc').innerHTML = lockForm('post', p.id, '이 글은 비밀번호가 걸려 있어요.');
   }).catch(() => {
     if (current === p) $('#doc').innerHTML = '<p class="loading">글을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>';
   });
@@ -142,13 +193,19 @@ let current = null;
 function show(id, gesture) {
   const p = id && byId(id);
   current = p || null;
-  if (p) { playFor(p, gesture); renderPost(p); }   // 클릭 직후 바로 음악부터
+  if (p) { if (!p.plock || opened[p.id]) playFor(p, gesture); else pauseMusic(); renderPost(p); }   // 클릭 직후 바로 음악부터 (비밀 글은 연 다음에)
   else { pauseMusic(); renderHome(); }
   window.scrollTo(0, 0);
   const h = $('#ph'); if (h) h.focus({preventScroll: true});
 }
+function showHash() {
+  const id = idFromHash();
+  if (id && !byId(id) && D.series.some(s => s.lock && !pwS[s.id])) wantId = id;   // 비밀 게시판 글일 수 있다
+  show(id, false);
+}
 function idFromHash() { const m = location.hash.match(/^#log-(\w+)$/); return m ? m[1] : null; }
 function go(id) {
+  wantId = null;
   const target = id ? '#log-' + id : '#home';
   if (location.hash !== target) history.pushState(null, '', target);
   show(id, true);
@@ -158,7 +215,7 @@ sheet.addEventListener('click', e => {
   if (a) { e.preventDefault(); go(a.dataset.id); return; }
   if (e.target.closest('[data-home]')) go(null);
 });
-window.addEventListener('popstate', () => show(idFromHash(), false));
+window.addEventListener('popstate', showHash);
 window.addEventListener('hashchange', () => { const id = idFromHash(); if ((current && current.id) !== id) show(id, false); });
 window.addEventListener('scroll', () => {
   const bar = $('#bar'), prog = $('#prog'); if (!bar) return;
@@ -235,7 +292,7 @@ loadYT();
 fresh('posts/list.txt').then(data => {
   D = data; D.site = D.site || {}; D.series = D.series || []; D.posts = D.posts || [];
   setupCounter();
-  show(idFromHash(), false);
+  showHash();
 }).catch(() => {
   sheet.innerHTML = '<p class="loading">목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>';
 });

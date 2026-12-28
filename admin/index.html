@@ -75,6 +75,17 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
 .ed .letter{position:relative}
 .ed .letter::before{content:"편지";position:absolute;top:-.75em;left:.8em;background:var(--paper);padding:0 6px;font-size:11px;font-style:normal;color:var(--soft);letter-spacing:.1em}
 @media(max-width:600px){.ed-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ed-bar::-webkit-scrollbar{display:none}.ed-bar button{flex:none;min-width:40px;padding:0 9px}.bar-gap{flex:none}.ed{min-height:300px}}
+.ask{position:fixed;inset:0;z-index:50;background:rgba(29,27,24,.45);display:grid;place-items:center;padding:16px}
+.ask-card{background:var(--paper);border:1px solid var(--ink);padding:22px;width:min(420px,100%);box-shadow:0 10px 40px rgba(0,0,0,.2)}
+.ask-card h2{font-size:17px;margin:0 0 14px;line-height:1.45}
+.ask-card input{margin-bottom:8px}
+.sercard{border:1px solid var(--line);padding:12px;margin-bottom:10px;background:var(--paper)}
+.sercard .serrow{margin-bottom:8px}
+.serlock{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:8px}
+@media(max-width:600px){.serlock{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex!important;gap:8px;align-items:center;min-height:44px;margin:0!important;color:var(--ink)!important;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--ink)}
+.plist li.shut{background:#f6f0e2}
 .serrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
 [hidden]{display:none!important}
 </style>
@@ -138,6 +149,11 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
         <div><label for="fBgm">브금 유튜브 링크 (선택)</label><input type="url" id="fBgm" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false"></div>
       </div>
       <p class="help" id="bgmInfo"></p>
+      <div class="row2">
+        <div><label for="fPw">이 글 비밀번호 (선택)</label><input type="password" id="fPw" autocomplete="new-password" placeholder="비워 두면 글 비밀번호 없음"></div>
+        <div><label>&nbsp;</label><label class="chk" id="fPwOffWrap" hidden><input type="checkbox" id="fPwOff"> 이 글 비밀번호 없애기</label></div>
+      </div>
+      <p class="help" id="pwInfo"></p>
 
       <div class="draft" id="draftBar" hidden>
         <span id="draftText">임시 저장된 글이 있어요.</span>
@@ -224,7 +240,7 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
         <h2>게시판</h2>
         <div id="serList"></div>
         <button class="btn sm" type="button" id="serAdd">＋ 게시판 추가</button>
-        <p class="help">글이 하나라도 들어 있는 게시판은 지울 수 없어요.</p>
+        <p class="help">글이 하나라도 들어 있는 게시판은 지울 수 없어요. 비밀번호를 건 게시판은 사이트에서 이름만 보이고, 비밀번호를 넣어야 글 목록과 본문이 열려요. 비밀번호는 이 브라우저에만 기억되고 저장소에는 올라가지 않아요. 잊으면 되살릴 수 없으니 따로 적어 두세요.</p>
       </div>
       <div class="card">
         <h2>조회수 (GoatCounter)</h2>
@@ -244,6 +260,7 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
 
 <script src="../assets/codec.js"></script>
 <script src="../assets/convert.js"></script>
+<script src="../assets/lock.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -292,13 +309,93 @@ async function delFile(path, sha, message) {
 
 /* ── 데이터 ── */
 let data = null, listSha = null;
+
+/* ── 비밀번호 (이 브라우저에만 보관, 저장소에는 올라가지 않는다) ──
+   keys.s[게시판 id] = 게시판 비밀번호, keys.p[글 번호] = 글 비밀번호 */
+let keys = {s: {}, p: {}};
+try { keys = Object.assign({s: {}, p: {}}, JSON.parse(localStorage.getItem('lucien-keys') || '{}')); } catch (e) {}
+const saveKeys = () => { try { localStorage.setItem('lucien-keys', JSON.stringify(keys)); } catch (e) {} };
+const sOf = id => data.series.find(s => s.id === id);
+const isLocked = id => { const s = sOf(id); return !!(s && s.lock); };
+
+async function openSeries(s) {         // 비밀 게시판의 글 목록을 푼다 (비밀번호를 알 때)
+  const pw = keys.s[s.id];
+  if (!pw || !s.lock || s.lock.pending) return false;
+  try {
+    const inner = await LogLock.decrypt(s.lock, pw);
+    (inner.posts || []).forEach(p => { if (!data.posts.some(q => q.id === p.id)) data.posts.push({...p, series: s.id}); });
+    s._open = true; return true;
+  } catch (e) { s._open = false; return false; }
+}
 async function loadList() {
   const f = await getFile('posts/list.txt');
   if (f) { data = LogCodec.decode(f.text); listSha = f.sha; }
   else { data = {site: {title: 'LUCIEN', subtitle: '-'}, series: [{id: 'lucien', name: 'Lucien Théodore de Castellane'}], posts: []}; listSha = null; }
   data.site = data.site || {}; data.series = data.series || []; data.posts = data.posts || [];
+  for (const s of data.series) if (s.lock) { s._open = false; await openSeries(s); }
 }
-async function saveList(message) { listSha = await putFile('posts/list.txt', LogCodec.encode(data), listSha, message); }
+async function saveList(message) {
+  const out = {site: data.site, series: [], posts: data.posts.filter(p => !isLocked(p.series))};
+  for (const s of data.series) {
+    const {_open, ...keep} = s;
+    if (s.lock) {
+      if (_open || s.lock.pending) {      // 열려 있는 비밀 게시판은 지금 목록으로 다시 잠근다
+        const pw = keys.s[s.id];
+        if (!pw) throw new Error(`「${s.name}」 게시판 비밀번호가 이 브라우저에 없어요.`);
+        keep.lock = await LogLock.encrypt({posts: data.posts.filter(p => p.series === s.id)}, pw);
+        s.lock = keep.lock; s._open = true;
+      }                                    // 닫혀 있는(비밀번호를 모르는) 게시판은 그대로 둔다
+    }
+    out.series.push(keep);
+  }
+  listSha = await putFile('posts/list.txt', LogCodec.encode(out), listSha, message);
+}
+
+/* ── 글 본문 잠그기·풀기 ── */
+async function encodeBody(meta, html) {
+  const pw = meta.plock ? keys.p[meta.id] : isLocked(meta.series) ? keys.s[meta.series] : '';
+  if ((meta.plock || isLocked(meta.series)) && !pw) throw new Error('이 글을 잠글 비밀번호가 없어요.');
+  return LogCodec.encode(pw ? {id: meta.id, enc: await LogLock.encrypt({html}, pw)} : {id: meta.id, html});
+}
+async function decodeBody(meta, text, extra = []) {
+  const o = LogCodec.decode(text);
+  if (o.html != null) return o.html;
+  const tries = [meta.plock ? keys.p[meta.id] : keys.s[meta.series], ...extra].filter(Boolean);
+  for (const pw of tries) { try { return (await LogLock.decrypt(o.enc, pw)).html; } catch (e) {} }
+  const label = meta.plock ? `「${meta.title}」 글 비밀번호` : `「${(sOf(meta.series) || {}).name || ''}」 게시판 비밀번호`;
+  while (true) {
+    const pw = await askPassword(label + '를 넣어 주세요');
+    if (pw == null) throw new Error('비밀번호를 넣지 않아서 본문을 열지 못했어요.');
+    try {
+      const html = (await LogLock.decrypt(o.enc, pw)).html;
+      if (meta.plock) keys.p[meta.id] = pw; else keys.s[meta.series] = pw;
+      saveKeys(); return html;
+    } catch (e) { /* 틀리면 다시 묻는다 */ }
+  }
+}
+
+/* ── 비밀번호 묻는 창 ── */
+function askPassword(title, opts = {}) {
+  return new Promise(res => {
+    const box = document.createElement('div'); box.className = 'ask';
+    box.innerHTML = `<form class="ask-card" autocomplete="off"><h2></h2>
+      <input type="password" required minlength="${opts.min || 1}" aria-label="비밀번호">
+      ${opts.confirm ? '<input type="password" required aria-label="비밀번호 한 번 더" placeholder="한 번 더">' : ''}
+      <p class="status err" role="status"></p>
+      <div class="acts"><button class="btn pri" type="submit">확인</button><button class="btn" type="button" data-x>취소</button></div></form>`;
+    box.querySelector('h2').textContent = title;
+    const [a, b] = box.querySelectorAll('input'), msg = box.querySelector('.status');
+    const done = v => { box.remove(); res(v); };
+    box.querySelector('[data-x]').onclick = () => done(null);
+    box.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      if (opts.min && a.value.length < opts.min) { msg.textContent = `${opts.min}자 이상으로 정해 주세요.`; return; }
+      if (b && a.value !== b.value) { msg.textContent = '두 칸이 서로 달라요.'; return; }
+      done(a.value);
+    };
+    document.body.appendChild(box); a.focus();
+  });
+}
 
 /* ── 연결 ── */
 async function connect() {
@@ -411,11 +508,15 @@ const seriesName = id => (data.series.find(s => s.id === id) || {}).name || '';
 let armed = null;
 function renderList() {
   const ul = $('#plist');
-  if (!data.posts.length) { ul.innerHTML = '<li class="empty" style="display:block">아직 글이 없어요.</li>'; return; }
-  ul.innerHTML = data.posts.map((p, i) => `<li>
+  const closed = data.series.filter(s => s.lock && !s._open && !s.lock.pending);
+  const shut = closed.map(s => `<li class="shut"><span class="n">🔒</span>
+    <span><span class="t">${esc(s.name)}</span><br><span class="m">비밀 게시판 — 비밀번호를 넣어야 이 게시판의 글이 보여요.</span></span>
+    <span class="b"><button class="btn sm" data-unlock="${esc(s.id)}">열기</button></span></li>`).join('');
+  if (!data.posts.length) { ul.innerHTML = shut + (closed.length ? '' : '<li class="empty" style="display:block">아직 글이 없어요.</li>'); return; }
+  ul.innerHTML = shut + data.posts.map((p, i) => `<li>
     <span class="n">${esc(p.id)}</span>
     <span><span class="t">${esc(p.title)}<span>${esc(p.hanja)}</span></span><br>
-      <span class="m">${esc(seriesName(p.series))} · ${fmt(p.chars)}자${p.bgm ? ' · ♪' : ''}</span></span>
+      <span class="m">${isLocked(p.series) ? '🔒 ' : ''}${esc(seriesName(p.series))} · ${fmt(p.chars)}자${p.bgm ? ' · ♪' : ''}${p.plock ? ' · 🔑 글 비밀번호' : ''}</span></span>
     <span class="b">
       <button class="btn sm" data-act="up" data-i="${i}" ${i ? '' : 'disabled'} aria-label="위로">↑</button>
       <button class="btn sm" data-act="down" data-i="${i}" ${i < data.posts.length - 1 ? '' : 'disabled'} aria-label="아래로">↓</button>
@@ -424,6 +525,15 @@ function renderList() {
     </span></li>`).join('');
 }
 $('#plist').addEventListener('click', async e => {
+  const u = e.target.closest('[data-unlock]');
+  if (u) {
+    const s = sOf(u.dataset.unlock), st = $('#lStatus');
+    const pw = await askPassword(`「${s.name}」 게시판 비밀번호`);
+    if (pw == null) return;
+    if (!(await LogLock.check(s.lock, pw))) return status(st, '비밀번호가 맞지 않아요.', 'err');
+    keys.s[s.id] = pw; saveKeys(); await openSeries(s); renderList(); fillSettings();
+    return status(st, `「${s.name}」 게시판을 열었어요.`, 'ok');
+  }
   const b = e.target.closest('[data-act]'); if (!b) return;
   const i = +b.dataset.i, p = data.posts[i], st = $('#lStatus');
   if (b.dataset.act === 'edit') return openEditor(p);
@@ -706,6 +816,7 @@ $('#draftDrop').addEventListener('click', dropDraft);
 window.addEventListener('beforeunload', e => { if (dirty && !$('[data-panel=edit]').hidden) { e.preventDefault(); e.returnValue = ''; } });
 
 function openEditor(p) {
+  if (p) delete p._noBody;
   editing = p ? p : {isNew: true};
   frag = ''; pick(null);
   $('#tabEdit').textContent = p ? '글 수정' : '글쓰기';
@@ -716,18 +827,21 @@ function openEditor(p) {
   $('#fSeries').value = p ? p.series : (data.series[0] || {}).id || '';
   $('#fBgm').value = p && p.bgm ? 'https://www.youtube.com/watch?v=' + p.bgm : '';
   edSet(''); bgmInfo(); status($('#eStatus'), '');
+  $('#fPw').value = ''; $('#fPwOff').checked = false;
+  $('#fPw').placeholder = p && p.plock ? '설정돼 있어요 — 바꿀 때만 입력' : '비워 두면 글 비밀번호 없음';
+  $('#fPwOffWrap').hidden = !(p && p.plock); pwInfo();
   $('#pv').hidden = true;
   offerDraft();
   tab('edit');
   if (p) {
     status($('#eStatus'), '기존 본문을 불러오는 중…');
     ed.contentEditable = 'false';
-    getFile(`posts/${p.id}.txt`).then(f => {
+    getFile(`posts/${p.id}.txt`).then(async f => {
       if (editing !== p) return;
-      if (f) edSet(LogConvert.toEditor(LogCodec.decode(f.text).html));
+      if (f) edSet(LogConvert.toEditor(await decodeBody(p, f.text)));
       ed.contentEditable = 'true';
       status($('#eStatus'), '');
-    }).catch(e => { ed.contentEditable = 'true'; status($('#eStatus'), e.message, 'err'); });
+    }).catch(e => { if (editing === p) p._noBody = true; status($('#eStatus'), e.message + ' 다시 열려면 글 목록에서 수정을 다시 눌러 주세요.', 'err'); });
   }
 }
 function bgmInfo() {
@@ -736,6 +850,15 @@ function bgmInfo() {
   el.style.color = v === null ? '#a33' : '';
 }
 $('#fBgm').addEventListener('input', bgmInfo);
+function pwInfo() {
+  const s = sOf($('#fSeries').value), own = $('#fPw').value || (editing && editing.plock && !$('#fPwOff').checked);
+  const parts = [];
+  if (s && s.lock) parts.push(`「${s.name}」은 비밀 게시판이라 게시판 비밀번호를 넣어야 제목이 보여요.`);
+  parts.push(own ? '본문은 이 글 비밀번호로 잠겨요.' : s && s.lock ? '본문은 게시판 비밀번호로 열려요.' : '누구나 볼 수 있는 글이에요.');
+  $('#pwInfo').textContent = parts.join(' ');
+}
+['#fPw', '#fPwOff', '#fSeries'].forEach(s => $(s).addEventListener('input', pwInfo));
+$('#fSeries').addEventListener('change', pwInfo);
 $('#fTitle').addEventListener('input', renderPreview);
 $('#fHanja').addEventListener('input', renderPreview);
 $('#fId').addEventListener('input', renderPreview);
@@ -769,21 +892,35 @@ $('#publish').addEventListener('click', async () => {
   if (!title) return status(st, '제목을 적어 주세요.', 'err');
   if (bgm === null) return status(st, '브금 링크를 알아보지 못했어요.', 'err');
   clearTimeout(outT); frag = edEmpty() ? '' : LogConvert.fromEditor(ed);
+  if (editing && editing._noBody) return status(st, '기존 본문을 열지 못한 상태라 게시할 수 없어요. 글 목록에서 수정을 다시 눌러 비밀번호를 넣어 주세요.', 'err');
   if (!frag) return status(st, '본문을 써 주세요.', 'err');
   btn.disabled = true; status(st, '게시하는 중…');
   try {
     await loadList();   // 최신 목록 기준으로 저장
     const old = editing && !editing.isNew ? editing.id : null;
     if (id !== old && data.posts.some(p => p.id === id)) throw new Error(`${id}번 글이 이미 있어요. 다른 번호를 적어 주세요.`);
+    const tgt = sOf(series);
+    if (tgt && tgt.lock && !tgt._open) throw new Error(`「${tgt.name}」 비밀 게시판을 먼저 열어 주세요 (글 목록 탭에서 '열기').`);
+    // 글 비밀번호: 새로 넣었으면 그걸로, 기존 비밀 글이면 그대로(없애기를 고르지 않았다면)
+    const newPw = $('#fPw').value;
+    let plock = false;
+    if (newPw) { plock = true; keys.p[id] = newPw; }
+    else if (old && editing.plock && !$('#fPwOff').checked) { plock = true; keys.p[id] = keys.p[old]; }
+    if (plock && !keys.p[id]) throw new Error('이 글 비밀번호를 다시 넣어 주세요.');
+    saveKeys();
     const s = LogConvert.summary(frag);
-    const meta = {id, series, title, hanja, bgm, excerpt: s.excerpt, chars: s.chars, updated: new Date().toISOString().slice(0, 10)};
+    const meta = {id, series, title, hanja, bgm, excerpt: plock ? '' : s.excerpt, chars: s.chars, updated: new Date().toISOString().slice(0, 10), ...(plock ? {plock: true} : {})};
     const f = await getFile(`posts/${id}.txt`);
-    await putFile(`posts/${id}.txt`, LogCodec.encode({id, html: frag}), f && f.sha, `${old ? '글 수정' : '새 글'}: ${id}. ${title}`);
+    if (f && id !== old && !data.posts.some(p => p.id === id)) throw new Error(`${id}번 파일이 이미 있어요. 열지 않은 비밀 게시판의 글일 수 있으니 다른 번호를 적어 주세요.`);
+    await putFile(`posts/${id}.txt`, await encodeBody(meta, frag), f && f.sha, `${old ? '글 수정' : '새 글'}: ${id}`);
     const at = old ? data.posts.findIndex(p => p.id === old) : -1;
     if (at >= 0) data.posts[at] = meta; else data.posts.push(meta);
-    await saveList(`목록 갱신: ${id}. ${title}`);
+    await saveList(`목록 갱신: ${id}`);
+    if (!plock) { delete keys.p[id]; saveKeys(); }
+    $('#fPw').value = ''; $('#fPw').placeholder = plock ? '설정돼 있어요 — 바꿀 때만 입력' : '비워 두면 글 비밀번호 없음';
+    $('#fPwOff').checked = false; $('#fPwOffWrap').hidden = !plock;
     if (old && old !== id) { const of = await getFile(`posts/${old}.txt`); if (of) await delFile(`posts/${old}.txt`, of.sha, `번호 변경으로 옛 파일 삭제: ${old}`); }
-    editing = meta;
+    editing = meta; pwInfo();
     renderList();
     try { localStorage.removeItem('lucien-draft-new'); localStorage.removeItem('lucien-draft-' + id); if (old) localStorage.removeItem('lucien-draft-' + old); } catch (e) {}
     dirty = false; $('#draftBar').hidden = true;
@@ -797,9 +934,43 @@ function fillSettings() {
   $('#sTitle').value = data.site.title || '';
   $('#sSub').value = data.site.subtitle || '';
   $('#sGc').value = data.site.goatcounter || '';
-  $('#serList').innerHTML = data.series.map((s, i) => `<div class="serrow">
-    <input type="text" data-ser="${i}" value="${esc(s.name)}" aria-label="게시판 이름">
-    <button class="btn sm warn" type="button" data-serdel="${i}" ${data.posts.some(p => p.series === s.id) ? 'disabled' : ''}>지우기</button></div>`).join('');
+  $('#serList').innerHTML = data.series.map((s, i) => {
+    const shut = s.lock && !s._open && !s.lock.pending;
+    const has = data.posts.some(p => p.series === s.id) || shut;
+    return `<div class="sercard" data-sid="${esc(s.id)}">
+    <div class="serrow">
+      <input type="text" data-ser="${i}" value="${esc(s.name)}" aria-label="게시판 이름">
+      <button class="btn sm warn" type="button" data-serdel="${i}" ${has ? 'disabled' : ''}>지우기</button></div>
+    ${shut ? `<p class="help">🔒 비밀 게시판이에요. 비밀번호를 바꾸려면 글 목록 탭에서 먼저 '열기'를 해 주세요.</p>` : `
+    <div class="serlock">
+      <select data-lockmode aria-label="공개 설정"><option value="open" ${s.lock ? '' : 'selected'}>누구나 볼 수 있음</option><option value="lock" ${s.lock ? 'selected' : ''}>🔒 비밀번호 걸기</option></select>
+      <input type="password" data-lockpw autocomplete="new-password" placeholder="${s.lock ? '바꿀 때만 새 비밀번호 입력' : '게시판 비밀번호 (12자 이상 권장)'}" ${s.lock ? '' : 'hidden'} aria-label="게시판 비밀번호">
+    </div>`}
+  </div>`;
+  }).join('');
+}
+$('#serList').addEventListener('change', e => {
+  const m = e.target.closest('[data-lockmode]'); if (!m) return;
+  const pw = m.parentElement.querySelector('[data-lockpw]');
+  pw.hidden = m.value !== 'lock'; if (!pw.hidden) pw.focus();
+});
+
+// 게시판 비밀번호를 걸거나·바꾸거나·없앨 때, 그 게시판의 글 본문을 새 방식으로 다시 저장한다
+async function rekeyBoard(s, oldPw, newPw, st) {
+  const list = data.posts.filter(p => p.series === s.id && !p.plock);
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
+    status(st, `글을 다시 잠그는 중… (${i + 1}/${list.length}) ${p.id}. ${p.title}`);
+    const f = await getFile(`posts/${p.id}.txt`); if (!f) continue;
+    const o = LogCodec.decode(f.text);
+    let html = o.html;
+    if (html == null) {
+      for (const pw of [oldPw, newPw].filter(Boolean)) { try { html = (await LogLock.decrypt(o.enc, pw)).html; break; } catch (e) {} }
+      if (html == null) throw new Error(`${p.id}번 글을 풀지 못했어요.`);
+    }
+    const body = LogCodec.encode(newPw ? {id: p.id, enc: await LogLock.encrypt({html}, newPw)} : {id: p.id, html});
+    await putFile(`posts/${p.id}.txt`, body, f.sha, `게시판 잠금 변경: ${p.id}`);
+  }
 }
 $('#serAdd').addEventListener('click', () => {
   data.series.push({id: 's' + Date.now().toString(36), name: '새 게시판'});
@@ -812,11 +983,38 @@ $('#sSave').addEventListener('click', async () => {
   const gc = $('#sGc').value.trim().replace(/^https?:\/\//, '').replace(/\.goatcounter\.com.*$/, '');
   if (gc && !/^[a-z0-9-]+$/i.test(gc)) return status(st, 'GoatCounter 코드는 영문, 숫자, - 만 쓸 수 있어요.', 'err');
   const edits = {title: $('#sTitle').value.trim() || 'LUCIEN', subtitle: $('#sSub').value.trim(), goatcounter: gc};
-  const series = data.series.map(s => ({...s, name: s.name.trim() || '게시판'}));
+  // 화면에 적힌 게시판 설정을 모은다
+  const want = data.series.map(s => {
+    const card = document.querySelector(`.sercard[data-sid="${CSS.escape(s.id)}"]`);
+    const mode = card && card.querySelector('[data-lockmode]'), pw = card && card.querySelector('[data-lockpw]');
+    return {id: s.id, name: s.name.trim() || '게시판', desc: s.desc, mode: mode ? mode.value : (s.lock ? 'lock' : 'open'), pw: pw ? pw.value : '', wasLocked: !!s.lock};
+  });
+  for (const w of want) {
+    if (w.mode === 'lock' && !w.wasLocked && !w.pw) return status(st, `「${w.name}」에 걸 비밀번호를 적어 주세요.`, 'err');
+    if (w.pw && w.pw.length < 6) return status(st, '게시판 비밀번호는 6자 이상으로 정해 주세요. 길수록 안전해요.', 'err');
+  }
+  const changes = want.filter(w => (w.mode === 'lock') !== w.wasLocked || (w.mode === 'lock' && w.pw));
+  // 새 비밀번호는 한 번 더 넣어서 오타를 막는다
+  for (const w of changes.filter(c => c.mode === 'lock' && c.pw)) {
+    const again = await askPassword(`「${w.name}」 ${w.wasLocked ? '새' : ''} 비밀번호를 한 번 더 넣어 주세요`);
+    if (again == null) return;
+    if (again !== w.pw) return status(st, `「${w.name}」 비밀번호가 서로 달라요. 다시 적어 주세요.`, 'err');
+  }
   btn.disabled = true; status(st, '저장하는 중…');
   try {
     await loadList();
-    Object.assign(data.site, edits); data.series = series;
+    Object.assign(data.site, edits);
+    const before = new Map(data.series.map(s => [s.id, s]));
+    data.series = want.map(w => { const s = before.get(w.id) || {id: w.id}; s.name = w.name; if (w.desc) s.desc = w.desc; return s; });
+    for (const w of changes) {
+      const s = sOf(w.id), oldPw = keys.s[w.id] || '';
+      if (s.lock && !s._open) throw new Error(`「${s.name}」 게시판을 먼저 열어 주세요.`);
+      const newPw = w.mode === 'lock' ? (w.pw || oldPw) : '';
+      await rekeyBoard(s, oldPw, newPw, st);
+      if (newPw) { keys.s[w.id] = newPw; s.lock = s.lock || {pending: true}; s._open = true; }
+      else { delete keys.s[w.id]; delete s.lock; delete s._open; }
+      saveKeys();
+    }
     await saveList('사이트 설정 변경');
     fillSettings();
     status(st, '저장했어요. 1~2분 뒤 반영돼요.', 'ok');
