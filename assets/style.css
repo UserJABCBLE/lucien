@@ -91,3 +91,11 @@ button{font:inherit;color:inherit}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 @media(prefers-reduced-motion:reduce){.view,.playing .disc .rec,.music.ask .disc{animation:none}}
 .loading{color:var(--soft);text-align:center;padding:90px 0;font-size:15px}
+
+/* 문단 글씨체·크기 (관리자 편집기에서 고른다) */
+.doc p{font-size:calc(1em * var(--z,1) * var(--fz,1))}
+.doc .z-s{--z:.88}.doc .z-l{--z:1.2}.doc .z-xl{--z:1.5}
+.doc .f-myeongjo{font-family:"Nanum Myeongjo","Gowun Batang",serif}
+.doc .f-dodum{font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.doc .f-pen{font-family:"Nanum Pen Script","Gowun Batang",cursive;--fz:1.5;line-height:1.45;font-style:normal}
+.doc .f-pen i{font-style:normal}

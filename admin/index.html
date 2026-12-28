@@ -7,7 +7,7 @@
 <title>관리 · LUCIEN</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/style.css">
 <style>
 .adm{max-width:900px}
@@ -56,6 +56,25 @@ details summary{cursor:pointer;color:var(--ink);font-size:14px;min-height:32px}
 details ol{font-size:14px;line-height:1.8;padding-left:1.3em;margin:8px 0 0}
 code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
 .stt{width:100%;border-collapse:collapse;font-size:15px}.stt th{text-align:left;font-weight:400;color:var(--soft);font-size:13px;border-bottom:1px solid var(--ink);padding:8px 6px}.stt th:not(:first-child),.stt td:not(:first-child){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.stt td{border-bottom:1px solid var(--line);padding:12px 6px}.stt td small{color:var(--soft);margin-left:4px}.stt tr.sum td{font-weight:700;border-top:1px solid var(--ink)}
+.draft{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 0;padding:12px 14px;background:#f6f0e2;border:1px solid var(--line);font-size:14px}
+.ed-bar{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px;background:var(--paper);border:1px solid var(--line);border-bottom:0;margin-top:6px}
+.ed-bar button{min-width:40px;min-height:40px;padding:0 10px;border:1px solid transparent;border-radius:2px;background:none;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--ink)}
+.ed-bar button:hover{border-color:var(--line);background:#f8f4ea}
+.ed-bar button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ed-bar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.ed-sel{flex:none;min-height:40px;font:inherit;font-size:14px;padding:0 8px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink);cursor:pointer;width:auto}
+.ed-sel:focus{outline:2px solid var(--gold)}
+.bar-gap{width:1px;align-self:stretch;background:var(--line);margin:6px 4px}
+.ed-wrap{border:1px solid var(--line);background:var(--paper);padding:clamp(20px,5vw,56px) clamp(16px,6vw,64px);max-height:72vh;overflow-y:auto;overscroll-behavior:contain}
+.ed-wrap:focus-within{border-color:var(--gold)}
+.ed{outline:none;min-height:420px;position:relative}
+.ed.empty::before{content:"여기에 본문을 쓰거나, 구글 문서에서 복사해 붙여넣으세요.";position:absolute;top:0;left:0;right:0;color:var(--soft);pointer-events:none;font-style:normal}
+.ed .sep,.ed .end{cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:2px}
+.ed .sep{margin:3em 0}.ed .end{margin:3em 0 1em}
+.ed .picked{outline:2px solid var(--gold);outline-offset:6px}
+.ed .letter{position:relative}
+.ed .letter::before{content:"편지";position:absolute;top:-.75em;left:.8em;background:var(--paper);padding:0 6px;font-size:11px;font-style:normal;color:var(--soft);letter-spacing:.1em}
+@media(max-width:600px){.ed-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ed-bar::-webkit-scrollbar{display:none}.ed-bar button{flex:none;min-width:40px;padding:0 9px}.bar-gap{flex:none}.ed{min-height:300px}}
 .serrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
 [hidden]{display:none!important}
 </style>
@@ -120,11 +139,42 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
       </div>
       <p class="help" id="bgmInfo"></p>
 
-      <label for="paste">본문</label>
-      <div class="paste" id="paste" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false">구글 문서에서 본문 전체를 복사(Ctrl+A → Ctrl+C)해서 여기를 누르고 붙여넣으세요(Ctrl+V).</div>
+      <div class="draft" id="draftBar" hidden>
+        <span id="draftText">임시 저장된 글이 있어요.</span>
+        <button class="btn sm" type="button" id="draftLoad">불러오기</button>
+        <button class="btn sm" type="button" id="draftDrop">지우기</button>
+      </div>
+
+      <label id="edLabel">본문</label>
+      <div class="ed-bar" id="edBar" role="toolbar" aria-label="본문 꾸미기">
+        <button type="button" data-cmd="bold" title="굵게 (Ctrl+B)" aria-label="굵게"><b>B</b></button>
+        <button type="button" data-cmd="italic" title="기울임 (Ctrl+I)" aria-label="기울임"><i style="font-family:Georgia,serif">I</i></button>
+        <span class="bar-gap"></span>
+        <button type="button" data-cmd="left" title="왼쪽 정렬" aria-label="왼쪽 정렬"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 9h9M3 13h14M3 17h9"/></svg></button>
+        <button type="button" data-cmd="center" title="가운데 정렬" aria-label="가운데 정렬"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M5.5 9h9M3 13h14M5.5 17h9"/></svg></button>
+        <button type="button" data-cmd="right" title="오른쪽 정렬" aria-label="오른쪽 정렬"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M8 9h9M3 13h14M8 17h9"/></svg></button>
+        <span class="bar-gap"></span>
+        <select id="edFont" class="ed-sel" aria-label="글씨체" title="고른 문단의 글씨체">
+          <option value="">고운바탕</option><option value="f-myeongjo">나눔명조</option><option value="f-dodum">고운돋움</option><option value="f-pen">손글씨</option><option value="mixed" hidden>여러 가지</option>
+        </select>
+        <select id="edSize" class="ed-sel" aria-label="글자 크기" title="고른 문단의 글자 크기">
+          <option value="z-s">작게</option><option value="" selected>보통</option><option value="z-l">크게</option><option value="z-xl">아주 크게</option><option value="mixed" hidden>여러 가지</option>
+        </select>
+        <span class="bar-gap"></span>
+        <button type="button" data-cmd="letter" title="고른 문단을 편지 상자로 감싸기 / 풀기">✉ 편지</button>
+        <button type="button" data-cmd="sep" title="장면 구분선 넣기">✦ 구분</button>
+        <button type="button" data-cmd="end" title="끝 표시 넣기">─ 끝</button>
+        <span class="bar-gap"></span>
+        <button type="button" data-cmd="clear" title="고른 부분의 굵게·기울임·정렬 지우기">서식 지우기</button>
+        <button type="button" data-cmd="undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶</button>
+        <button type="button" data-cmd="redo" title="다시 하기 (Ctrl+Shift+Z)" aria-label="다시 하기">↷</button>
+      </div>
+      <div class="ed-wrap"><div class="doc ed" id="ed" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="edLabel" spellcheck="false"></div></div>
       <div class="stats" id="stats"></div>
-      <p class="help">기울임·굵게·가운데 정렬, 표로 만든 편지, <code>* * *</code> 구분선, 마지막 <code>-</code>, 맨 위 <code>[BGM]</code> 줄 처리는 지금 사이트와 똑같이 바뀌어요. 서식은 PC에서 붙여넣어야 제대로 따라와요. 또는 구글 문서에서 <b>파일 → 다운로드 → 웹페이지(.html)</b>로 받은 파일을 넣어도 돼요:
-        <input type="file" id="file" accept=".html,.htm,.txt,.zip" style="font-size:14px;margin-top:6px;max-width:100%"></p>
+      <p class="help">여기에 바로 쓰거나, 구글 문서에서 복사해 붙여넣고 고치면 돼요. 붙여넣은 서식(기울임, 정렬, 표로 만든 편지, <code>* * *</code>, 마지막 <code>-</code>)은 그대로 바뀌어 들어와요.
+        문단을 고르고 정렬 단추나 글씨체·크기를 바꾸면 그 문단에만 적용돼요. ✦ 구분선과 ─ 끝 표시는 눌러서 고른 뒤 Delete(또는 Backspace)로 지울 수 있어요. 빈 줄은 사이트에서 여백이 돼요.
+        구글 문서에서 받은 .html 파일로도 불러올 수 있어요:
+        <input type="file" id="file" accept=".html,.htm,.txt" style="font-size:14px;margin-top:6px;max-width:100%"></p>
 
       <div class="acts">
         <button class="btn pri" type="button" id="publish">게시하기</button>
@@ -132,7 +182,7 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
       </div>
       <p class="status" id="eStatus" role="status"></p>
 
-      <div class="pv" id="pv" hidden><h2>미리보기</h2><div class="sheet" id="pvSheet"></div></div>
+      <details class="pv" id="pv" hidden><summary>제목까지 넣은 최종 모습 미리보기</summary><div class="sheet" id="pvSheet" style="margin-top:12px"></div></details>
     </div>
 
     <div data-panel="stats" hidden>
@@ -403,7 +453,6 @@ $('#reload').addEventListener('click', refresh);
 
 /* ── 글쓰기 ── */
 let editing = null, frag = '';
-const PLACE = $('#paste').textContent;
 function ytId(s) {
   s = (s || '').trim(); if (!s) return '';
   if (/^[\w-]{11}$/.test(s)) return s;
@@ -414,9 +463,251 @@ function nextId() {
   const nums = data.posts.map(p => parseInt(p.id, 10)).filter(n => !isNaN(n));
   return String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, '0');
 }
+
+/* ── 편집기 ── */
+const ed = $('#ed');
+try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+const BLOCKS = 'p,h1,h2,h3,h4,h5,h6,li,blockquote';
+let savedRange = null, hist = [], fut = [], histT = 0, dirty = false;
+
+function edSet(html) {
+  ed.innerHTML = html && html.trim() ? html : '<p><br></p>';
+  hist = []; fut = []; dirty = false; snap(true); edChanged();
+}
+function edEmpty() { return !ed.textContent.trim() && !ed.querySelector('.sep,.end,.letter'); }
+function snap(force) {
+  const h = ed.innerHTML;
+  if (!force && hist[hist.length - 1] === h) return;
+  hist.push(h); if (hist.length > 150) hist.shift(); fut = [];
+}
+function restore(h) { ed.innerHTML = h; edChanged(true); placeCaretEnd(); }
+function undo() { if (hist.length > 1) { fut.push(hist.pop()); restore(hist[hist.length - 1]); } }
+function redo() { if (fut.length) { const h = fut.pop(); hist.push(h); restore(h); } }
+
+// 고른 범위 기억 (단추를 눌러도 선택이 풀리지 않게)
+document.addEventListener('selectionchange', () => {
+  const sel = getSelection();
+  if (sel.rangeCount && ed.contains(sel.getRangeAt(0).commonAncestorContainer)) { savedRange = sel.getRangeAt(0).cloneRange(); syncBar(); }
+});
+function useRange() {
+  if (document.activeElement !== ed) ed.focus({preventScroll: true});   // 단추·선택 상자를 누른 뒤에도 본문으로 돌아간다
+  const sel = getSelection();
+  if (savedRange && ed.contains(savedRange.commonAncestorContainer)) { sel.removeAllRanges(); sel.addRange(savedRange); }
+  else { ed.focus(); placeCaretEnd(); }
+  return sel.rangeCount ? sel.getRangeAt(0) : null;
+}
+function placeCaretEnd() {
+  const last = [...ed.querySelectorAll(BLOCKS)].filter(b => !b.closest('.sep,.end')).pop();
+  if (!last) return;
+  const r = document.createRange(); r.selectNodeContents(last); r.collapse(false);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); savedRange = r.cloneRange();
+}
+const blockOf = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); const b = el && el.closest(BLOCKS); return b && ed.contains(b) && !b.closest('.sep,.end') ? b : null; };
+function selectedBlocks(r) {
+  if (!r) return [];
+  const all = [...ed.querySelectorAll(BLOCKS)].filter(b => !b.closest('.sep,.end'));
+  const hit = r.collapsed ? [] : all.filter(b => r.intersectsNode(b));
+  if (hit.length) return hit;
+  const b = blockOf(r.startContainer);
+  return b ? [b] : [];
+}
+const topOf = n => { while (n && n.parentNode !== ed) n = n.parentNode; return n; };
+
+// 화면에 바로 쓴 글자가 문단 밖에 떠 있으면 문단으로 감싼다
+function tidy() {
+  [...ed.childNodes].forEach(n => {
+    if (n.nodeType === 3 && n.nodeValue.trim()) { const p = document.createElement('p'); n.replaceWith(p); p.appendChild(n); }
+    else if (n.nodeType === 1 && n.tagName === 'DIV' && !n.classList.contains('letter')) { const p = document.createElement('p'); p.innerHTML = n.innerHTML; p.className = n.className; n.replaceWith(p); }
+    else if (n.nodeType === 1 && n.tagName === 'BR') { const p = document.createElement('p'); p.innerHTML = '<br>'; n.replaceWith(p); }
+  });
+  ed.querySelectorAll('[style]').forEach(el => { const a = el.style.textAlign; el.removeAttribute('style'); if (a && el.matches(BLOCKS)) setAlign(el, a); });
+  if (!ed.firstElementChild) ed.innerHTML = '<p><br></p>';
+}
+function setKind(b, prefix, cls) {
+  [...b.classList].filter(c => c.startsWith(prefix)).forEach(c => b.classList.remove(c));
+  if (cls) b.classList.add(cls);
+  if (!b.className) b.removeAttribute('class');
+}
+function setAlign(b, a) { b.classList.remove('c', 'r'); if (/center/.test(a)) b.classList.add('c'); else if (/right/.test(a)) b.classList.add('r'); if (!b.className) b.removeAttribute('class'); }
+
+function syncBar() {
+  const r = savedRange, bs = selectedBlocks(r);
+  const al = bs.length ? (bs.every(b => b.classList.contains('c')) ? 'center' : bs.every(b => b.classList.contains('r')) ? 'right' : bs.every(b => !b.classList.contains('c') && !b.classList.contains('r')) ? 'left' : '') : '';
+  let bold = false, ital = false;
+  try { bold = document.queryCommandState('bold'); ital = document.queryCommandState('italic'); } catch (e) {}
+  const inLetter = bs.length && bs.every(b => b.closest('.letter'));
+  const on = {bold, italic: ital, left: al === 'left', center: al === 'center', right: al === 'right', letter: !!inLetter};
+  document.querySelectorAll('#edBar [data-cmd]').forEach(b => b.classList.toggle('on', !!on[b.dataset.cmd]));
+  const kindOf = (b, prefix) => [...b.classList].find(c => c.startsWith(prefix)) || '';
+  [['#edFont', 'f-'], ['#edSize', 'z-']].forEach(([sel, prefix]) => {
+    if (!bs.length || document.activeElement === $(sel)) return;
+    const vals = [...new Set(bs.map(b => kindOf(b, prefix)))];
+    $(sel).value = vals.length === 1 ? vals[0] : 'mixed';
+  });
+}
+
+function insertAfterCaret(el) {
+  const r = useRange();
+  let top = r ? topOf(blockOf(r.startContainer) || r.startContainer) : null;
+  if (top && top.closest && top.closest('.letter') === top && blockOf(r.startContainer)) top = top; // 편지 상자 뒤에 넣는다
+  if (top && top.parentNode === ed) top.after(el); else ed.appendChild(el);
+  let next = el.nextElementSibling;
+  if (!next || next.matches('.sep,.end')) { next = document.createElement('p'); next.innerHTML = '<br>'; el.after(next); }
+  const nr = document.createRange(); nr.selectNodeContents(next); nr.collapse(true);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(nr); savedRange = nr.cloneRange();
+}
+function toggleLetter() {
+  const r = useRange(), bs = selectedBlocks(r);
+  if (!bs.length) return;
+  const letters = [...new Set(bs.map(b => b.closest('.letter')).filter(Boolean))];
+  if (letters.length && bs.every(b => b.closest('.letter'))) {      // 모두 편지 안 → 풀기
+    letters.forEach(l => { while (l.firstChild) l.before(l.firstChild); l.remove(); });
+  } else {                                                            // 감싸기
+    const tops = bs.map(topOf).filter(Boolean);
+    const first = tops[0], last = tops[tops.length - 1];
+    const box = document.createElement('div'); box.className = 'letter';
+    first.before(box);
+    let n = first;
+    while (n) { const nx = n.nextSibling; if (n.nodeType === 1 && n.classList.contains('letter')) { while (n.firstChild) box.appendChild(n.firstChild); n.remove(); } else box.appendChild(n); if (n === last) break; n = nx; }
+    if (!box.nextElementSibling) { const p = document.createElement('p'); p.innerHTML = '<br>'; box.after(p); }
+  }
+}
+function clearFormat() {
+  const r = useRange(), bs = selectedBlocks(r);
+  if (r && !r.collapsed) { try { document.execCommand('removeFormat'); } catch (e) {} }
+  bs.forEach(b => { b.querySelectorAll('b,strong,i,em').forEach(x => x.replaceWith(...x.childNodes)); setAlign(b, ''); setKind(b, 'f-', ''); setKind(b, 'z-', ''); });
+}
+
+const ops = {
+  bold: () => { useRange(); document.execCommand('bold'); },
+  italic: () => { useRange(); document.execCommand('italic'); },
+  left: () => selectedBlocks(useRange()).forEach(b => setAlign(b, '')),
+  center: () => selectedBlocks(useRange()).forEach(b => setAlign(b, 'center')),
+  right: () => selectedBlocks(useRange()).forEach(b => setAlign(b, 'right')),
+  letter: toggleLetter,
+  sep: () => { const p = document.createElement('p'); p.className = 'sep'; p.setAttribute('contenteditable', 'false'); p.innerHTML = '<span>✦</span>'; insertAfterCaret(p); },
+  end: () => { const p = document.createElement('p'); p.className = 'end'; p.setAttribute('contenteditable', 'false'); p.innerHTML = '<span></span>'; insertAfterCaret(p); },
+  clear: clearFormat,
+};
+const bar = $('#edBar');
+bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+bar.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+bar.addEventListener('click', e => {
+  const b = e.target.closest('[data-cmd]'); if (!b) return;
+  const c = b.dataset.cmd;
+  if (c === 'undo') return undo();
+  if (c === 'redo') return redo();
+  snap(); ops[c](); tidy(); snap(); edChanged(); syncBar();
+});
+
+[['#edFont', 'f-'], ['#edSize', 'z-']].forEach(([sel, prefix]) => {
+  $(sel).addEventListener('change', e => {
+    const v = e.target.value; if (v === 'mixed') return;
+    const bs = selectedBlocks(savedRange);
+    if (!bs.length) return;
+    snap(); bs.forEach(b => setKind(b, prefix, v)); tidy(); snap(); edChanged();
+    useRange(); syncBar();
+  });
+});
+
+// 장식(구분선·끝 표시) 고르기와 지우기
+let picked = null;
+function pick(el) { if (picked) picked.classList.remove('picked'); picked = el; if (el) el.classList.add('picked'); }
+ed.addEventListener('click', e => { pick(e.target.closest('.sep,.end')); });
+ed.addEventListener('keydown', e => {
+  const k = e.key, mod = e.ctrlKey || e.metaKey;
+  if (mod && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? redo() : undo(); }
+  if (mod && k.toLowerCase() === 'y') { e.preventDefault(); return redo(); }
+  if (picked && (k === 'Backspace' || k === 'Delete')) { e.preventDefault(); snap(); const nx = picked.nextElementSibling || picked.previousElementSibling; picked.remove(); pick(null); tidy(); snap(); edChanged(); if (nx) { const r = document.createRange(); r.selectNodeContents(nx); r.collapse(true); getSelection().removeAllRanges(); getSelection().addRange(r); } return; }
+  if (picked && k.length === 1 && !mod) pick(null);
+  // 편지 상자 마지막의 빈 줄에서 Enter → 상자 밖으로 나가기
+  if (k === 'Enter' && !e.shiftKey) {
+    const sel = getSelection(), b = sel.rangeCount && blockOf(sel.getRangeAt(0).startContainer);
+    const l = b && b.closest('.letter');
+    if (l && b === l.lastElementChild && !b.textContent.trim()) {
+      e.preventDefault(); snap(); l.after(b); if (!l.firstElementChild) l.remove();
+      const r = document.createRange(); r.selectNodeContents(b); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); snap(); edChanged();
+    }
+  }
+});
+ed.addEventListener('input', () => { tidy(); clearTimeout(histT); histT = setTimeout(() => snap(), 500); edChanged(); });
+
+// 붙여넣기: 구글 문서 서식 → 사이트 형식으로 바꿔서 넣는다
+ed.addEventListener('paste', e => {
+  e.preventDefault();
+  const cd = e.clipboardData, html = cd.getData('text/html'), text = cd.getData('text/plain');
+  if (!html && !text) return;
+  const frag = html ? LogConvert.fromHTML(html) : LogConvert.fromText(text);
+  if (!frag) return;
+  snap();
+  if (edEmpty()) ed.innerHTML = LogConvert.toEditor(frag);
+  else insertFragment(LogConvert.toEditor(frag));
+  tidy(); snap(); edChanged();
+  if (!html) status($('#eStatus'), '글자만 붙여넣어졌어요. 기울임 같은 서식은 PC에서 구글 문서를 복사해야 따라와요.');
+});
+function insertFragment(html) {
+  const r = useRange();
+  const box = document.createElement('div'); box.innerHTML = html;
+  const nodes = [...box.childNodes];
+  if (!r) { nodes.forEach(n => ed.appendChild(n)); return; }
+  const b = blockOf(r.startContainer);
+  // 한 문단 안의 글자만이면 그 자리에 끼워 넣는다
+  if (nodes.length === 1 && nodes[0].nodeName === 'P' && !nodes[0].className && b) {
+    r.deleteContents(); const f = document.createDocumentFragment(); while (nodes[0].firstChild) f.appendChild(nodes[0].firstChild);
+    const lastN = f.lastChild; r.insertNode(f); if (lastN) { r.setStartAfter(lastN); r.collapse(true); }
+    return;
+  }
+  r.deleteContents();
+  const top = b ? (b.closest('.letter') && nodes.some(n => n.nodeType === 1 && n.matches('.letter,.sep,.end')) ? b.closest('.letter') : b) : null;
+  let after = top;
+  if (after && !after.textContent.trim() && !after.matches('.letter')) { after.before(...nodes); after.remove(); }
+  else if (after) { after.after(...nodes); }
+  else nodes.forEach(n => ed.appendChild(n));
+}
+
+let outT = 0;
+function edChanged(silent) {
+  ed.classList.toggle('empty', edEmpty());
+  if (!silent) { dirty = true; saveDraft(); }
+  clearTimeout(outT); outT = setTimeout(() => { frag = edEmpty() ? '' : LogConvert.fromEditor(ed); showStats(); renderPreview(); }, 250);
+}
+function showStats() {
+  if (!frag) { $('#stats').textContent = ''; return; }
+  const s = LogConvert.summary(frag), box = document.createElement('div'); box.innerHTML = frag;
+  $('#stats').innerHTML = `<span>${fmt(s.chars)}자 (공백 제외)</span><span>문단 ${box.querySelectorAll('p:not(.sep):not(.end)').length}</span><span>편지 ${box.querySelectorAll('.letter').length}</span><span>장면 구분 ${box.querySelectorAll('.sep').length}</span>`;
+}
+
+/* ── 임시 저장 (이 브라우저에만, 게시하면 지워진다) ── */
+const draftKey = () => 'lucien-draft-' + (editing && !editing.isNew ? editing.id : 'new');
+let draftT = 0;
+function saveDraft() {
+  clearTimeout(draftT);
+  draftT = setTimeout(() => {
+    try { localStorage.setItem(draftKey(), JSON.stringify({at: Date.now(), id: $('#fId').value, title: $('#fTitle').value, hanja: $('#fHanja').value, bgm: $('#fBgm').value, series: $('#fSeries').value, html: ed.innerHTML})); } catch (e) {}
+  }, 600);
+}
+function readDraft() { try { return JSON.parse(localStorage.getItem(draftKey()) || 'null'); } catch (e) { return null; } }
+function dropDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} $('#draftBar').hidden = true; }
+function offerDraft() {
+  const d = readDraft();
+  if (!d || !d.html) { $('#draftBar').hidden = true; return; }
+  const when = new Date(d.at).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  $('#draftText').textContent = `${when}에 임시 저장된 ${d.title ? `「${d.title}」` : '글'}이 있어요.`;
+  $('#draftBar').hidden = false;
+}
+$('#draftLoad').addEventListener('click', () => {
+  const d = readDraft(); if (!d) return;
+  if (d.id) $('#fId').value = d.id; $('#fTitle').value = d.title || ''; $('#fHanja').value = d.hanja || ''; $('#fBgm').value = d.bgm || '';
+  if (d.series && [...$('#fSeries').options].some(o => o.value === d.series)) $('#fSeries').value = d.series;
+  bgmInfo(); edSet(d.html); dirty = true; $('#draftBar').hidden = true;
+});
+$('#draftDrop').addEventListener('click', dropDraft);
+['#fId', '#fTitle', '#fHanja', '#fBgm', '#fSeries'].forEach(s => $(s).addEventListener('input', () => { dirty = true; saveDraft(); }));
+window.addEventListener('beforeunload', e => { if (dirty && !$('[data-panel=edit]').hidden) { e.preventDefault(); e.returnValue = ''; } });
+
 function openEditor(p) {
   editing = p ? p : {isNew: true};
-  frag = '';
+  frag = ''; pick(null);
   $('#tabEdit').textContent = p ? '글 수정' : '글쓰기';
   $('#fSeries').innerHTML = data.series.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   $('#fId').value = p ? p.id : nextId();
@@ -424,19 +715,21 @@ function openEditor(p) {
   $('#fHanja').value = p ? (p.hanja || '') : '';
   $('#fSeries').value = p ? p.series : (data.series[0] || {}).id || '';
   $('#fBgm').value = p && p.bgm ? 'https://www.youtube.com/watch?v=' + p.bgm : '';
-  resetPaste(); bgmInfo(); status($('#eStatus'), '');
+  edSet(''); bgmInfo(); status($('#eStatus'), '');
   $('#pv').hidden = true;
+  offerDraft();
   tab('edit');
   if (p) {
     status($('#eStatus'), '기존 본문을 불러오는 중…');
+    ed.contentEditable = 'false';
     getFile(`posts/${p.id}.txt`).then(f => {
-      if (editing !== p || frag) return;
-      if (f) { frag = LogCodec.decode(f.text).html; showConverted('기존 본문 (새로 붙여넣으면 바뀌어요)'); }
+      if (editing !== p) return;
+      if (f) edSet(LogConvert.toEditor(LogCodec.decode(f.text).html));
+      ed.contentEditable = 'true';
       status($('#eStatus'), '');
-    }).catch(e => status($('#eStatus'), e.message, 'err'));
+    }).catch(e => { ed.contentEditable = 'true'; status($('#eStatus'), e.message, 'err'); });
   }
 }
-function resetPaste() { const el = $('#paste'); el.textContent = PLACE; el.classList.remove('has'); $('#stats').textContent = ''; }
 function bgmInfo() {
   const v = ytId($('#fBgm').value), el = $('#bgmInfo');
   el.textContent = v === '' ? '브금 없이 올려요.' : v ? `영상 ID ${v} — 글을 열면 이 곡이 반복 재생돼요.` : '유튜브 링크를 알아보지 못했어요. 주소를 다시 확인해 주세요.';
@@ -447,14 +740,6 @@ $('#fTitle').addEventListener('input', renderPreview);
 $('#fHanja').addEventListener('input', renderPreview);
 $('#fId').addEventListener('input', renderPreview);
 
-function showConverted(label) {
-  const el = $('#paste'), s = LogConvert.summary(frag);
-  const box = document.createElement('div'); box.innerHTML = frag;
-  el.classList.add('has');
-  el.textContent = `${label}\n\n${s.excerpt}`;
-  $('#stats').innerHTML = `<span>${fmt(s.chars)}자 (공백 제외)</span><span>문단 ${box.querySelectorAll('p:not(.sep):not(.end)').length}</span><span>편지 ${box.querySelectorAll('.letter').length}</span><span>장면 구분 ${box.querySelectorAll('.sep').length}</span>`;
-  renderPreview();
-}
 function renderPreview() {
   if (!frag) { $('#pv').hidden = true; return; }
   $('#pv').hidden = false;
@@ -466,26 +751,15 @@ function renderPreview() {
 }
 $('#fSeries').addEventListener('change', renderPreview);
 
-$('#paste').addEventListener('paste', e => {
-  e.preventDefault();
-  const cd = e.clipboardData, html = cd.getData('text/html'), text = cd.getData('text/plain');
-  if (!html && !text) return;
-  frag = html ? LogConvert.fromHTML(html) : LogConvert.fromText(text);
-  showConverted(html ? '붙여넣은 본문 (서식 포함)' : '붙여넣은 본문 (글자만 — 기울임 등 서식은 PC에서 붙여넣어야 따라와요)');
-  status($('#eStatus'), '');
-});
-$('#paste').addEventListener('focus', () => { if (!frag) $('#paste').textContent = ''; });
-$('#paste').addEventListener('blur', () => { if (!frag) resetPaste(); });
-$('#paste').addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) && e.key.length === 1) e.preventDefault(); });
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  if (/\.zip$/i.test(f.name)) { status($('#eStatus'), 'zip은 풀어서 안의 .html 파일을 넣어 주세요.', 'err'); return; }
   const txt = await f.text();
-  frag = /\.html?$/i.test(f.name) ? LogConvert.fromHTML(txt) : LogConvert.fromText(txt);
-  showConverted(`파일에서 불러온 본문: ${f.name}`);
+  const out = /\.html?$/i.test(f.name) ? LogConvert.fromHTML(txt) : LogConvert.fromText(txt);
+  snap(); ed.innerHTML = LogConvert.toEditor(out) || '<p><br></p>'; tidy(); snap(); edChanged();
+  status($('#eStatus'), `파일에서 불러왔어요: ${f.name}`, 'ok');
   e.target.value = '';
 });
-$('#cancel').addEventListener('click', () => { editing = null; frag = ''; $('#tabEdit').textContent = '글쓰기'; tab('list'); });
+$('#cancel').addEventListener('click', () => { editing = null; frag = ''; dirty = false; $('#tabEdit').textContent = '글쓰기'; tab('list'); });
 
 $('#publish').addEventListener('click', async () => {
   const st = $('#eStatus'), btn = $('#publish');
@@ -494,7 +768,8 @@ $('#publish').addEventListener('click', async () => {
   if (!/^[A-Za-z0-9]{1,12}$/.test(id)) return status(st, '번호는 숫자나 영문으로만 적어 주세요 (예: 02).', 'err');
   if (!title) return status(st, '제목을 적어 주세요.', 'err');
   if (bgm === null) return status(st, '브금 링크를 알아보지 못했어요.', 'err');
-  if (!frag) return status(st, '본문을 붙여넣어 주세요.', 'err');
+  clearTimeout(outT); frag = edEmpty() ? '' : LogConvert.fromEditor(ed);
+  if (!frag) return status(st, '본문을 써 주세요.', 'err');
   btn.disabled = true; status(st, '게시하는 중…');
   try {
     await loadList();   // 최신 목록 기준으로 저장
@@ -510,6 +785,8 @@ $('#publish').addEventListener('click', async () => {
     if (old && old !== id) { const of = await getFile(`posts/${old}.txt`); if (of) await delFile(`posts/${old}.txt`, of.sha, `번호 변경으로 옛 파일 삭제: ${old}`); }
     editing = meta;
     renderList();
+    try { localStorage.removeItem('lucien-draft-new'); localStorage.removeItem('lucien-draft-' + id); if (old) localStorage.removeItem('lucien-draft-' + old); } catch (e) {}
+    dirty = false; $('#draftBar').hidden = true;
     status(st, '게시했어요. 1~2분 뒤 사이트에 나타나요.', 'ok');
   } catch (e) { status(st, e.message, 'err'); }
   btn.disabled = false;
