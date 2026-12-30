@@ -112,3 +112,15 @@ button{font:inherit;color:inherit}
 .lk-msg{font-size:13px;color:#a33;min-height:1.2em}
 .lk-ic{font-size:.8em;vertical-align:.08em}
 .lk-note{background:#f6f0e2;border:1px solid var(--line);padding:12px 14px;font-size:14px;margin:0 0 24px}
+
+/* 첫 화면 게시판 목록 / 게시판 화면 머리 */
+.boards{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+.boards li{border-bottom:1px solid var(--line)}
+.boards a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:22px 6px;text-decoration:none;transition:background .2s}
+.boards a:hover{background:rgba(154,132,89,.07)}
+.bd-name{font-size:21px;font-weight:700;line-height:1.35}
+.bd-meta{grid-column:1;font-size:14px;color:var(--soft)}
+.bd-go{grid-column:2;grid-row:1/span 2;width:18px;height:18px;color:var(--gold)}
+.board-head{margin:clamp(40px,8vw,72px) 0 clamp(26px,5vw,40px)}
+.board-head h1{font-size:clamp(26px,5vw,34px);line-height:1.2;margin:0;font-weight:700}
+.board-head p{margin:10px 0 0;color:var(--soft)}

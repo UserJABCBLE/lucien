@@ -97,12 +97,12 @@ sheet.addEventListener('submit', async e => {
     if (f.dataset.kind === 'series') {
       const s = D.series.find(x => x.id === f.dataset.id);
       await unlockSeries(s, pw);
-      if (wantId && byId(wantId)) { const id = wantId; wantId = null; go(id); return; }
-      renderHome(true);
+      if (wantId && byId(wantId)) { const id = wantId; wantId = null; go('log', id); return; }
+      renderBoard(s);
     } else {
       const p = byId(f.dataset.id), o = await getBody(p.id);
       opened[p.id] = (await LogLock.decrypt(o.enc, pw)).html; pwP[p.id] = pw;
-      if (current === p) { $('#doc').innerHTML = opened[p.id]; music.hidden = !p.bgm; }
+      if (current === p) { $('#doc').innerHTML = opened[p.id]; music.hidden = !p.bgm; countPost(p); }
     }
   } catch (err) {
     btn.disabled = false; msg.textContent = '비밀번호가 맞지 않아요.';
@@ -133,39 +133,60 @@ function count(path, title) {
   go();
 }
 
-/* ── 목록 ── */
+/* ── 첫 화면: 게시판 목록 ── */
+const postsOf = s => D.posts.filter(p => p.series === s.id);
 function renderHome(quiet) {
   document.title = D.site.title;
-  const groups = D.series.map(s => {
-    if (s.lock && !pwS[s.id]) return `<section class="series"><h2>${esc(s.name)} <span class="lk-ic" aria-label="비밀 게시판">🔒</span></h2>
-      ${lockForm('series', s.id, '비밀번호를 넣으면 글이 보여요.')}</section>`;
-    const items = D.posts.filter(p => p.series === s.id);
-    if (!items.length) return '';
-    return `<section class="series"><h2>${esc(s.name)}</h2>
-      ${s.desc ? `<p>${esc(s.desc)}</p>` : ''}
-      <ol class="list">${items.map(p => `<li><a href="#log-${esc(p.id)}" data-id="${esc(p.id)}">
-        <span class="no">${esc(no(p))}</span>
-        <span class="ttl">${esc(p.title)}<span>${esc(p.hanja)}</span></span>
-        <span class="ex">${p.plock ? '🔒 비밀번호가 걸린 글이에요.' : esc(p.excerpt)}</span>
-        <span class="meta"><span>${fmt(p.chars)}자</span>${p.bgm ? '<span>♪ BGM</span>' : ''}</span>
-      </a></li>`).join('')}</ol></section>`;
+  const rows = D.series.map(s => {
+    const locked = s.lock && !pwS[s.id], items = postsOf(s), last = items[items.length - 1];
+    if (!s.lock && !items.length) return '';
+    return `<li><a href="#board-${esc(s.id)}" data-board="${esc(s.id)}">
+      <span class="bd-name">${esc(s.name)}${s.lock ? ' <span class="lk-ic" aria-label="비밀 게시판">🔒</span>' : ''}</span>
+      <span class="bd-meta">${locked ? '비밀번호를 넣어야 볼 수 있는 게시판이에요.' : `${items.length}편${last ? ` · 최근 글 「${esc(last.title)}」` : ''}`}</span>
+      <svg class="bd-go" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+    </a></li>`;
   }).join('');
   sheet.innerHTML = `<div class="view">
     <header class="site-head"><h1>${esc(D.site.title)}</h1><p>${esc(D.site.subtitle)}</p></header>
-    ${wantId ? '<p class="lk-note">찾으시는 글은 비밀 게시판에 있어요. 아래에서 비밀번호를 넣으면 바로 열려요.</p>' : ''}
-    ${groups || '<p class="loading">아직 올라온 글이 없어요.</p>'}</div>`;
+    ${wantId ? '<p class="lk-note">찾으시는 글은 비밀 게시판에 있어요. 게시판을 눌러 비밀번호를 넣으면 바로 열려요.</p>' : ''}
+    ${rows ? `<ol class="boards">${rows}</ol>` : '<p class="loading">아직 올라온 글이 없어요.</p>'}</div>`;
   music.hidden = true;
   if (!quiet) count('/', D.site.title);
 }
 
+/* ── 게시판 화면: 그 게시판의 글 목록 ── */
+function renderBoard(s) {
+  document.title = `${s.name} · ${D.site.title}`;
+  const locked = s.lock && !pwS[s.id], items = postsOf(s);
+  const body = locked ? lockForm('series', s.id, '비밀 게시판이에요. 비밀번호를 넣으면 글이 보여요.')
+    : items.length ? `<ol class="list">${items.map(p => `<li><a href="#log-${esc(p.id)}" data-id="${esc(p.id)}">
+        <span class="no">${esc(no(p))}</span>
+        <span class="ttl">${esc(p.title)}<span>${esc(p.hanja)}</span></span>
+        <span class="ex">${p.plock ? '🔒 비밀번호가 걸린 글이에요.' : esc(p.excerpt)}</span>
+        <span class="meta"><span>${fmt(p.chars)}자</span>${p.bgm ? '<span>♪ BGM</span>' : ''}</span>
+      </a></li>`).join('')}</ol>` : '<p class="loading">아직 올라온 글이 없어요.</p>';
+  sheet.innerHTML = `<div class="view">
+    <div class="bar" id="bar"><button class="back" type="button" data-home>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>게시판 목록</button>
+      <span class="crumb">${esc(D.site.title)}</span><span class="prog" id="prog"></span></div>
+    <header class="board-head"><h1 tabindex="-1" id="ph">${esc(s.name)}${s.lock ? ' <span class="lk-ic" aria-label="비밀 게시판">🔒</span>' : ''}</h1>
+      ${s.desc ? `<p>${esc(s.desc)}</p>` : ''}</header>
+    <section class="series">${body}</section></div>`;
+  music.hidden = true;
+  if (locked) { const i = $('.lockbox input'); if (i) setTimeout(() => i.focus({preventScroll: true}), 50); }
+}
+
 /* ── 글 ── */
+let counted = null;   // 이 화면에서 이미 센 글 (본문이 실제로 열렸을 때만 센다)
+function countPost(p) { if (counted === p.id) return; counted = p.id; count('/log-' + p.id, `${no(p)}. ${p.title}`); }
 function renderPost(p) {
   const s = seriesOf(p);
   const list = D.posts.filter(x => x.series === p.series);
   const i = list.indexOf(p), prev = list[i - 1], next = list[i + 1];
   document.title = `${no(p)}. ${p.title} · ${D.site.title}`;
+  counted = null;
   sheet.innerHTML = `<div class="view">
-    <div class="bar" id="bar"><button class="back" type="button" data-home>
+    <div class="bar" id="bar"><button class="back" type="button" data-board="${esc(p.series)}">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>목록</button>
       <span class="crumb">${esc(s.name)} · ${esc(no(p))}. ${esc(p.title)}</span><span class="prog" id="prog"></span></div>
     <header class="post-head"><p class="kicker">${esc(s.name)} · ${esc(no(p))}</p>
@@ -176,48 +197,57 @@ function renderPost(p) {
       ${prev ? `<a href="#log-${esc(prev.id)}" data-id="${esc(prev.id)}"><small>← 이전 글</small>${esc(no(prev))}. ${esc(prev.title)}</a>` : '<span></span>'}
       ${next ? `<a class="nx" href="#log-${esc(next.id)}" data-id="${esc(next.id)}"><small>다음 글 →</small>${esc(no(next))}. ${esc(next.title)}</a>` : ''}
     </nav>
-    <button class="tolist" type="button" data-home>목록으로</button></div>`;
+    <button class="tolist" type="button" data-board="${esc(p.series)}">목록으로</button></div>`;
   music.hidden = !p.bgm || (p.plock && !opened[p.id]);
   openBody(p).then(html => {
     if (current !== p) return;
     // 본문은 관리자 화면의 변환기가 만든 정해진 태그만 담는다
-    if (html != null) { $('#doc').innerHTML = html; music.hidden = !p.bgm; }
+    if (html != null) { $('#doc').innerHTML = html; music.hidden = !p.bgm; countPost(p); }
     else $('#doc').innerHTML = lockForm('post', p.id, '이 글은 비밀번호가 걸려 있어요.');
   }).catch(() => {
     if (current === p) $('#doc').innerHTML = '<p class="loading">글을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>';
   });
-  count('/log-' + p.id, `${no(p)}. ${p.title}`);
 }
 
-/* ── 화면 전환 ── */
-let current = null;
-function show(id, gesture) {
-  const p = id && byId(id);
-  current = p || null;
+/* ── 화면 전환: #home / #board-게시판 / #log-글 ── */
+let current = null, currentBoard = null;
+function route() {
+  const m = location.hash.match(/^#(log|board)-(\w+)$/);
+  return m ? {kind: m[1], id: m[2]} : {kind: 'home'};
+}
+function show(r, gesture) {
+  const p = r.kind === 'log' && byId(r.id);
+  const s = r.kind === 'board' && D.series.find(x => x.id === r.id);
+  current = p || null; currentBoard = s || null;
   if (p) { if (!p.plock || opened[p.id]) playFor(p, gesture); else pauseMusic(); renderPost(p); }   // 클릭 직후 바로 음악부터 (비밀 글은 연 다음에)
+  else if (s) { pauseMusic(); renderBoard(s); }
   else { pauseMusic(); renderHome(); }
   window.scrollTo(0, 0);
   const h = $('#ph'); if (h) h.focus({preventScroll: true});
 }
 function showHash() {
-  const id = idFromHash();
-  if (id && !byId(id) && D.series.some(s => s.lock && !pwS[s.id])) wantId = id;   // 비밀 게시판 글일 수 있다
-  show(id, false);
+  const r = route();
+  if (r.kind === 'log' && !byId(r.id) && D.series.some(s => s.lock && !pwS[s.id])) wantId = r.id;   // 비밀 게시판 글일 수 있다
+  show(r, false);
 }
-function idFromHash() { const m = location.hash.match(/^#log-(\w+)$/); return m ? m[1] : null; }
-function go(id) {
-  wantId = null;
-  const target = id ? '#log-' + id : '#home';
+function go(kind, id) {
+  if (kind !== 'board') wantId = null;
+  const target = kind === 'home' ? '#home' : `#${kind}-${id}`;
   if (location.hash !== target) history.pushState(null, '', target);
-  show(id, true);
+  show(kind === 'home' ? {kind} : {kind, id}, true);
 }
 sheet.addEventListener('click', e => {
   const a = e.target.closest('a[data-id]');
-  if (a) { e.preventDefault(); go(a.dataset.id); return; }
-  if (e.target.closest('[data-home]')) go(null);
+  if (a) { e.preventDefault(); go('log', a.dataset.id); return; }
+  const b = e.target.closest('[data-board]');
+  if (b) { e.preventDefault(); go('board', b.dataset.board); return; }
+  if (e.target.closest('[data-home]')) go('home');
 });
 window.addEventListener('popstate', showHash);
-window.addEventListener('hashchange', () => { const id = idFromHash(); if ((current && current.id) !== id) show(id, false); });
+window.addEventListener('hashchange', () => {
+  const r = route(), now = current ? 'log-' + current.id : currentBoard ? 'board-' + currentBoard.id : 'home';
+  if ((r.kind === 'home' ? 'home' : `${r.kind}-${r.id}`) !== now) show(r, false);
+});
 window.addEventListener('scroll', () => {
   const bar = $('#bar'), prog = $('#prog'); if (!bar) return;
   bar.classList.toggle('on', window.scrollY > 10);
