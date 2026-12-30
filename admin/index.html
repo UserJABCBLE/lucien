@@ -75,6 +75,7 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
 .ed .letter{position:relative}
 .ed .letter::before{content:"편지";position:absolute;top:-.75em;left:.8em;background:var(--paper);padding:0 6px;font-size:11px;font-style:normal;color:var(--soft);letter-spacing:.1em}
 @media(max-width:600px){.ed-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ed-bar::-webkit-scrollbar{display:none}.ed-bar button{flex:none;min-width:40px;padding:0 9px}.bar-gap{flex:none}.ed{min-height:300px}}
+.pwtext{-webkit-text-security:disc;text-security:disc;font-family:monospace,sans-serif;letter-spacing:.1em}
 .ask{position:fixed;inset:0;z-index:50;background:rgba(29,27,24,.45);display:grid;place-items:center;padding:16px}
 .ask-card{background:var(--paper);border:1px solid var(--ink);padding:22px;width:min(420px,100%);box-shadow:0 10px 40px rgba(0,0,0,.2)}
 .ask-card h2{font-size:17px;margin:0 0 14px;line-height:1.45}
@@ -105,9 +106,9 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
     <h2>GitHub 연결</h2>
     <p class="help">게시하려면 이 저장소에 글을 저장할 수 있는 열쇠(토큰)가 필요해요. 열쇠는 이 브라우저에만 저장되고 GitHub 말고 다른 곳으로는 보내지지 않아요.</p>
     <label for="cRepo">저장소</label>
-    <input type="text" id="cRepo" value="UserJABCBLE/lucien" autocomplete="off" spellcheck="false">
+    <input type="text" id="cRepo" value="UserJABCBLE/lucien" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false">
     <label for="cToken">토큰</label>
-    <input type="password" id="cToken" placeholder="github_pat_로 시작하는 열쇠" autocomplete="off" spellcheck="false">
+    <input type="text" class="pwtext" id="cToken" placeholder="github_pat_로 시작하는 열쇠" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false">
     <details style="margin-top:14px"><summary>토큰 만드는 법</summary>
       <ol>
         <li>GitHub 오른쪽 위 프로필 사진 → <b>Settings</b> → 왼쪽 맨 아래 <b>Developer settings</b></li>
@@ -140,9 +141,9 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
 
     <div data-panel="edit" hidden>
       <div class="row">
-        <div><label for="fId">번호</label><input type="text" id="fId" placeholder="02" autocomplete="off"></div>
-        <div><label for="fTitle">제목</label><input type="text" id="fTitle" placeholder="은닉" autocomplete="off"></div>
-        <div><label for="fHanja">한자 (선택)</label><input type="text" id="fHanja" placeholder="隱匿" autocomplete="off"></div>
+        <div><label for="fId">번호</label><input type="text" id="fId" name="post-no" placeholder="03 또는 *" inputmode="text" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"></div>
+        <div><label for="fTitle">제목</label><input type="text" id="fTitle" name="post-title" placeholder="은닉" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"></div>
+        <div><label for="fHanja">한자 (선택)</label><input type="text" id="fHanja" name="post-hanja" placeholder="隱匿" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"></div>
       </div>
       <div class="row2">
         <div><label for="fSeries">게시판</label><select id="fSeries"></select></div>
@@ -150,7 +151,7 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
       </div>
       <p class="help" id="bgmInfo"></p>
       <div class="row2">
-        <div><label for="fPw">이 글 비밀번호 (선택)</label><input type="password" id="fPw" autocomplete="new-password" placeholder="비워 두면 글 비밀번호 없음"></div>
+        <div><label for="fPw">이 글 비밀번호 (선택)</label><input type="text" id="fPw" class="pwtext" name="post-lock" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" placeholder="비워 두면 글 비밀번호 없음"></div>
         <div><label>&nbsp;</label><label class="chk" id="fPwOffWrap" hidden><input type="checkbox" id="fPwOff"> 이 글 비밀번호 없애기</label></div>
       </div>
       <p class="help" id="pwInfo"></p>
@@ -216,7 +217,7 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
           <h2>GoatCounter API 키</h2>
           <p class="help">API 키를 넣으면 GoatCounter 대시보드와 같은 숫자가 바로 나와요. 키는 이 브라우저에만 저장되고 사이트에는 올라가지 않아요.</p>
           <label for="gcKey">API 키</label>
-          <input type="password" id="gcKey" placeholder="GoatCounter에서 만든 키" autocomplete="off" spellcheck="false">
+          <input type="text" class="pwtext" id="gcKey" placeholder="GoatCounter에서 만든 키" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false">
           <div class="acts"><button class="btn pri sm" type="button" id="gcKeySave">저장하고 불러오기</button><button class="btn sm warn" type="button" id="gcKeyDel">키 지우기</button></div>
           <details style="margin-top:14px"><summary>API 키 만드는 법</summary>
             <ol>
@@ -379,8 +380,7 @@ function askPassword(title, opts = {}) {
   return new Promise(res => {
     const box = document.createElement('div'); box.className = 'ask';
     box.innerHTML = `<form class="ask-card" autocomplete="off"><h2></h2>
-      <input type="password" required minlength="${opts.min || 1}" aria-label="비밀번호">
-      ${opts.confirm ? '<input type="password" required aria-label="비밀번호 한 번 더" placeholder="한 번 더">' : ''}
+      <input type="text" class="pwtext" required autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" aria-label="비밀번호">
       <p class="status err" role="status"></p>
       <div class="acts"><button class="btn pri" type="submit">확인</button><button class="btn" type="button" data-x>취소</button></div></form>`;
     box.querySelector('h2').textContent = title;
@@ -468,7 +468,7 @@ async function loadStats() {
   $('#stNo').hidden = !!code; $('#stYes').hidden = !code;
   if (!code) return;
   $('#stLink').href = `https://${code}.goatcounter.com`;
-  const rows = [{label: '게시판 (목록)', path: '/'}, ...data.posts.map(p => ({label: `${p.id}. ${p.title}`, path: '/log-' + p.id}))];
+  const rows = [{label: '게시판 (목록)', path: '/'}, ...data.posts.map(p => ({label: `${p.no || p.id}. ${p.title}`, path: '/log-' + p.id}))];
   $('#stBody').innerHTML = rows.map((r, i) => `<tr><td>${esc(r.label)}<small>${esc(r.path)}</small></td><td id="w${i}">…</td><td id="a${i}">…</td></tr>`).join('')
     + '<tr class="sum"><td>사이트 전체</td><td id="wT">…</td><td id="aT">…</td></tr>';
   const put = (id, n) => { $('#' + id).textContent = n == null ? '—' : fmt(n); };
@@ -514,7 +514,7 @@ function renderList() {
     <span class="b"><button class="btn sm" data-unlock="${esc(s.id)}">열기</button></span></li>`).join('');
   if (!data.posts.length) { ul.innerHTML = shut + (closed.length ? '' : '<li class="empty" style="display:block">아직 글이 없어요.</li>'); return; }
   ul.innerHTML = shut + data.posts.map((p, i) => `<li>
-    <span class="n">${esc(p.id)}</span>
+    <span class="n">${esc(p.no || p.id)}</span>
     <span><span class="t">${esc(p.title)}<span>${esc(p.hanja)}</span></span><br>
       <span class="m">${isLocked(p.series) ? '🔒 ' : ''}${esc(seriesName(p.series))} · ${fmt(p.chars)}자${p.bgm ? ' · ♪' : ''}${p.plock ? ' · 🔑 글 비밀번호' : ''}</span></span>
     <span class="b">
@@ -545,7 +545,7 @@ $('#plist').addEventListener('click', async e => {
       status(st, '삭제하는 중…');
       const f = await getFile(`posts/${p.id}.txt`);
       data.posts.splice(i, 1);
-      await saveList(`글 삭제: ${p.id}. ${p.title}`);
+      await saveList(`글 삭제: ${p.no || p.id}`);
       if (f) await delFile(`posts/${p.id}.txt`, f.sha, `글 파일 삭제: ${p.id}`);
       status(st, '삭제했어요. 1~2분 뒤 사이트에서도 사라져요.', 'ok');
     } else {
@@ -570,7 +570,7 @@ function ytId(s) {
   return m ? m[1] : null;
 }
 function nextId() {
-  const nums = data.posts.map(p => parseInt(p.id, 10)).filter(n => !isNaN(n));
+  const nums = data.posts.map(p => parseInt(p.no || p.id, 10)).filter(n => !isNaN(n));
   return String((nums.length ? Math.max(...nums) : 0) + 1).padStart(2, '0');
 }
 
@@ -821,7 +821,7 @@ function openEditor(p) {
   frag = ''; pick(null);
   $('#tabEdit').textContent = p ? '글 수정' : '글쓰기';
   $('#fSeries').innerHTML = data.series.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
-  $('#fId').value = p ? p.id : nextId();
+  $('#fId').value = p ? (p.no || p.id) : nextId();
   $('#fTitle').value = p ? p.title : '';
   $('#fHanja').value = p ? (p.hanja || '') : '';
   $('#fSeries').value = p ? p.series : (data.series[0] || {}).id || '';
@@ -886,9 +886,16 @@ $('#cancel').addEventListener('click', () => { editing = null; frag = ''; dirty 
 
 $('#publish').addEventListener('click', async () => {
   const st = $('#eStatus'), btn = $('#publish');
-  const id = $('#fId').value.trim(), title = $('#fTitle').value.trim(), hanja = $('#fHanja').value.trim();
+  // 보이는 번호(label)는 특수문자도 된다. 파일 이름·링크용 번호(id)는 영문·숫자만 쓴다.
+  const label = $('#fId').value.trim(), title = $('#fTitle').value.trim(), hanja = $('#fHanja').value.trim();
   const series = $('#fSeries').value, bgm = ytId($('#fBgm').value);
-  if (!/^[A-Za-z0-9]{1,12}$/.test(id)) return status(st, '번호는 숫자나 영문으로만 적어 주세요 (예: 02).', 'err');
+  if (!label || label.length > 12 || /[<>"\\/\s]/.test(label)) {
+    $('#fId').focus(); $('#fId').select();
+    return status(st, !label ? '번호를 적어 주세요 (예: 03, *).' : `번호 칸에 「${label.length > 30 ? label.slice(0, 30) + '…' : label}」이(가) 들어 있어요. 12자 이내로, 띄어쓰기와 < > " / 없이 적어 주세요. 브라우저가 아이디를 자동으로 채웠을 수 있어요.`, 'err');
+  }
+  const safe = /^[A-Za-z0-9]{1,12}$/.test(label);
+  const prevId = editing && !editing.isNew ? editing.id : null;
+  const id = safe ? label : (prevId || 'x' + Date.now().toString(36));
   if (!title) return status(st, '제목을 적어 주세요.', 'err');
   if (bgm === null) return status(st, '브금 링크를 알아보지 못했어요.', 'err');
   clearTimeout(outT); frag = edEmpty() ? '' : LogConvert.fromEditor(ed);
@@ -898,7 +905,7 @@ $('#publish').addEventListener('click', async () => {
   try {
     await loadList();   // 최신 목록 기준으로 저장
     const old = editing && !editing.isNew ? editing.id : null;
-    if (id !== old && data.posts.some(p => p.id === id)) throw new Error(`${id}번 글이 이미 있어요. 다른 번호를 적어 주세요.`);
+    if (id !== old && data.posts.some(p => p.id === id)) throw new Error(`${label}번 글이 이미 있어요. 다른 번호를 적어 주세요.`);
     const tgt = sOf(series);
     if (tgt && tgt.lock && !tgt._open) throw new Error(`「${tgt.name}」 비밀 게시판을 먼저 열어 주세요 (글 목록 탭에서 '열기').`);
     // 글 비밀번호: 새로 넣었으면 그걸로, 기존 비밀 글이면 그대로(없애기를 고르지 않았다면)
@@ -909,9 +916,9 @@ $('#publish').addEventListener('click', async () => {
     if (plock && !keys.p[id]) throw new Error('이 글 비밀번호를 다시 넣어 주세요.');
     saveKeys();
     const s = LogConvert.summary(frag);
-    const meta = {id, series, title, hanja, bgm, excerpt: plock ? '' : s.excerpt, chars: s.chars, updated: new Date().toISOString().slice(0, 10), ...(plock ? {plock: true} : {})};
+    const meta = {id, ...(label !== id ? {no: label} : {}), series, title, hanja, bgm, excerpt: plock ? '' : s.excerpt, chars: s.chars, updated: new Date().toISOString().slice(0, 10), ...(plock ? {plock: true} : {})};
     const f = await getFile(`posts/${id}.txt`);
-    if (f && id !== old && !data.posts.some(p => p.id === id)) throw new Error(`${id}번 파일이 이미 있어요. 열지 않은 비밀 게시판의 글일 수 있으니 다른 번호를 적어 주세요.`);
+    if (f && id !== old && !data.posts.some(p => p.id === id)) throw new Error(`${label}번 파일이 이미 있어요. 열지 않은 비밀 게시판의 글일 수 있으니 다른 번호를 적어 주세요.`);
     await putFile(`posts/${id}.txt`, await encodeBody(meta, frag), f && f.sha, `${old ? '글 수정' : '새 글'}: ${id}`);
     const at = old ? data.posts.findIndex(p => p.id === old) : -1;
     if (at >= 0) data.posts[at] = meta; else data.posts.push(meta);
@@ -944,7 +951,7 @@ function fillSettings() {
     ${shut ? `<p class="help">🔒 비밀 게시판이에요. 비밀번호를 바꾸려면 글 목록 탭에서 먼저 '열기'를 해 주세요.</p>` : `
     <div class="serlock">
       <select data-lockmode aria-label="공개 설정"><option value="open" ${s.lock ? '' : 'selected'}>누구나 볼 수 있음</option><option value="lock" ${s.lock ? 'selected' : ''}>🔒 비밀번호 걸기</option></select>
-      <input type="password" data-lockpw autocomplete="new-password" placeholder="${s.lock ? '바꿀 때만 새 비밀번호 입력' : '게시판 비밀번호 (12자 이상 권장)'}" ${s.lock ? '' : 'hidden'} aria-label="게시판 비밀번호">
+      <input type="text" class="pwtext" data-lockpw autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" spellcheck="false" placeholder="${s.lock ? '바꿀 때만 새 비밀번호 입력' : '게시판 비밀번호 (12자 이상 권장)'}" ${s.lock ? '' : 'hidden'} aria-label="게시판 비밀번호">
     </div>`}
   </div>`;
   }).join('');
@@ -960,7 +967,7 @@ async function rekeyBoard(s, oldPw, newPw, st) {
   const list = data.posts.filter(p => p.series === s.id && !p.plock);
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
-    status(st, `글을 다시 잠그는 중… (${i + 1}/${list.length}) ${p.id}. ${p.title}`);
+    status(st, `글을 다시 잠그는 중… (${i + 1}/${list.length}) ${p.no || p.id}. ${p.title}`);
     const f = await getFile(`posts/${p.id}.txt`); if (!f) continue;
     const o = LogCodec.decode(f.text);
     let html = o.html;

@@ -51,6 +51,7 @@ window.addEventListener('afterprint', () => { document.body.style.display = ''; 
 const $ = s => document.querySelector(s);
 const sheet = $('#sheet'), music = $('#music'), disc = $('#disc'), hint = $('#hint');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const no = p => p.no || p.id;   // 화면에 보이는 번호 (특수문자 가능)
 const fmt = n => Number(n || 0).toLocaleString('ko-KR');
 let D = {site: {title: 'LUCIEN'}, series: [], posts: []};
 const byId = id => D.posts.find(p => p.id === id);
@@ -143,7 +144,7 @@ function renderHome(quiet) {
     return `<section class="series"><h2>${esc(s.name)}</h2>
       ${s.desc ? `<p>${esc(s.desc)}</p>` : ''}
       <ol class="list">${items.map(p => `<li><a href="#log-${esc(p.id)}" data-id="${esc(p.id)}">
-        <span class="no">${esc(p.id)}</span>
+        <span class="no">${esc(no(p))}</span>
         <span class="ttl">${esc(p.title)}<span>${esc(p.hanja)}</span></span>
         <span class="ex">${p.plock ? '🔒 비밀번호가 걸린 글이에요.' : esc(p.excerpt)}</span>
         <span class="meta"><span>${fmt(p.chars)}자</span>${p.bgm ? '<span>♪ BGM</span>' : ''}</span>
@@ -162,18 +163,18 @@ function renderPost(p) {
   const s = seriesOf(p);
   const list = D.posts.filter(x => x.series === p.series);
   const i = list.indexOf(p), prev = list[i - 1], next = list[i + 1];
-  document.title = `${p.id}. ${p.title} · ${D.site.title}`;
+  document.title = `${no(p)}. ${p.title} · ${D.site.title}`;
   sheet.innerHTML = `<div class="view">
     <div class="bar" id="bar"><button class="back" type="button" data-home>
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3 5 9l6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>목록</button>
-      <span class="crumb">${esc(s.name)} · ${esc(p.id)}. ${esc(p.title)}</span><span class="prog" id="prog"></span></div>
-    <header class="post-head"><p class="kicker">${esc(s.name)} · ${esc(p.id)}</p>
+      <span class="crumb">${esc(s.name)} · ${esc(no(p))}. ${esc(p.title)}</span><span class="prog" id="prog"></span></div>
+    <header class="post-head"><p class="kicker">${esc(s.name)} · ${esc(no(p))}</p>
       <h1 tabindex="-1" id="ph">${esc(p.title)}<span>${esc(p.hanja)}</span></h1>
       <svg class="orn" viewBox="0 0 120 18" aria-hidden="true"><path d="M0 9h50M70 9h50" stroke="currentColor" stroke-width=".8"/><path d="M60 5l4 4-4 4-4-4z" fill="currentColor"/></svg></header>
     <div class="doc" id="doc"><p class="loading">불러오는 중…</p></div>
     <nav class="pager">
-      ${prev ? `<a href="#log-${esc(prev.id)}" data-id="${esc(prev.id)}"><small>← 이전 글</small>${esc(prev.id)}. ${esc(prev.title)}</a>` : '<span></span>'}
-      ${next ? `<a class="nx" href="#log-${esc(next.id)}" data-id="${esc(next.id)}"><small>다음 글 →</small>${esc(next.id)}. ${esc(next.title)}</a>` : ''}
+      ${prev ? `<a href="#log-${esc(prev.id)}" data-id="${esc(prev.id)}"><small>← 이전 글</small>${esc(no(prev))}. ${esc(prev.title)}</a>` : '<span></span>'}
+      ${next ? `<a class="nx" href="#log-${esc(next.id)}" data-id="${esc(next.id)}"><small>다음 글 →</small>${esc(no(next))}. ${esc(next.title)}</a>` : ''}
     </nav>
     <button class="tolist" type="button" data-home>목록으로</button></div>`;
   music.hidden = !p.bgm || (p.plock && !opened[p.id]);
@@ -185,7 +186,7 @@ function renderPost(p) {
   }).catch(() => {
     if (current === p) $('#doc').innerHTML = '<p class="loading">글을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>';
   });
-  count('/log-' + p.id, `${p.id}. ${p.title}`);
+  count('/log-' + p.id, `${no(p)}. ${p.title}`);
 }
 
 /* ── 화면 전환 ── */
