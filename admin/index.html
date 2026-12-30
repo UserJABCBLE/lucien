@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/style.css?v=20261230b">
 <style>
 .adm{max-width:900px}
 .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px}
@@ -259,9 +259,9 @@ code{font-size:13px;background:#f3eee3;padding:1px 5px;border-radius:2px}
   </section>
 </div></main>
 
-<script src="../assets/codec.js"></script>
-<script src="../assets/convert.js"></script>
-<script src="../assets/lock.js"></script>
+<script src="../assets/codec.js?v=20261230b"></script>
+<script src="../assets/convert.js?v=20261230b"></script>
+<script src="../assets/lock.js?v=20261230b"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -869,7 +869,7 @@ function renderPreview() {
   const hanja = $('#fHanja').value.trim(), title = $('#fTitle').value.trim() || '제목', sname = seriesName($('#fSeries').value);
   $('#pvSheet').innerHTML = `<header class="post-head"><p class="kicker">${esc(sname)} · ${esc($('#fId').value.trim())}</p>
     <h1>${esc(title)}<span>${esc(hanja)}</span></h1>
-    <svg class="orn" viewBox="0 0 120 18" aria-hidden="true"><path d="M0 9h50M70 9h50" stroke="currentColor" stroke-width=".8"/><path d="M60 5l4 4-4 4-4-4z" fill="currentColor"/></svg></header>
+    <svg class="orn" width="120" height="18" viewBox="0 0 120 18" aria-hidden="true"><path d="M0 9h50M70 9h50" stroke="currentColor" stroke-width=".8"/><path d="M60 5l4 4-4 4-4-4z" fill="currentColor"/></svg></header>
     <div class="doc">${frag}</div>`;
 }
 $('#fSeries').addEventListener('change', renderPreview);

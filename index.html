@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/style.css?v=20261230b">
 <style>
 /* 복사 방지: 선택·길게누르기·끌기·인쇄 막기 */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -22,7 +22,7 @@ input{-webkit-user-select:text;user-select:text}
 
 <div class="music" id="music" hidden>
   <button class="disc" id="disc" type="button" aria-label="배경음악 재생">
-    <svg viewBox="0 0 40 40" aria-hidden="true">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
       <g class="rec"><circle cx="20" cy="20" r="17" fill="#1d1b18"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#3a3630" stroke-width=".6"/><circle cx="20" cy="20" r="9" fill="none" stroke="#3a3630" stroke-width=".6"/><circle cx="20" cy="20" r="5.5" fill="#9a8459"/><circle cx="20" cy="20" r="1.2" fill="#fffdf8"/></g>
       <path class="pl" d="M17.5 16.2v7.6l6.2-3.8z" fill="#fffdf8"/>
       <g class="pz" fill="#fffdf8"><rect x="17.2" y="16.6" width="2" height="6.8" rx=".6"/><rect x="20.8" y="16.6" width="2" height="6.8" rx=".6"/></g>
@@ -32,8 +32,8 @@ input{-webkit-user-select:text;user-select:text}
 </div>
 <div id="yt" aria-hidden="true"></div>
 
-<script src="assets/codec.js"></script>
-<script src="assets/lock.js"></script>
+<script src="assets/codec.js?v=20261230b"></script>
+<script src="assets/lock.js?v=20261230b"></script>
 <script>
 {
 /* ── 복사 방지 ── */
@@ -143,7 +143,7 @@ function renderHome(quiet) {
     return `<li><a href="#board-${esc(s.id)}" data-board="${esc(s.id)}">
       <span class="bd-name">${esc(s.name)}${s.lock ? ' <span class="lk-ic" aria-label="비밀 게시판">🔒</span>' : ''}</span>
       <span class="bd-meta">${locked ? '비밀번호를 넣어야 볼 수 있는 게시판이에요.' : `${items.length}편${last ? ` · 최근 글 「${esc(last.title)}」` : ''}`}</span>
-      <svg class="bd-go" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <svg class="bd-go" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
     </a></li>`;
   }).join('');
   sheet.innerHTML = `<div class="view">
@@ -191,7 +191,7 @@ function renderPost(p) {
       <span class="crumb">${esc(s.name)} · ${esc(no(p))}. ${esc(p.title)}</span><span class="prog" id="prog"></span></div>
     <header class="post-head"><p class="kicker">${esc(s.name)} · ${esc(no(p))}</p>
       <h1 tabindex="-1" id="ph">${esc(p.title)}<span>${esc(p.hanja)}</span></h1>
-      <svg class="orn" viewBox="0 0 120 18" aria-hidden="true"><path d="M0 9h50M70 9h50" stroke="currentColor" stroke-width=".8"/><path d="M60 5l4 4-4 4-4-4z" fill="currentColor"/></svg></header>
+      <svg class="orn" width="120" height="18" viewBox="0 0 120 18" aria-hidden="true"><path d="M0 9h50M70 9h50" stroke="currentColor" stroke-width=".8"/><path d="M60 5l4 4-4 4-4-4z" fill="currentColor"/></svg></header>
     <div class="doc" id="doc"><p class="loading">불러오는 중…</p></div>
     <nav class="pager">
       ${prev ? `<a href="#log-${esc(prev.id)}" data-id="${esc(prev.id)}"><small>← 이전 글</small>${esc(no(prev))}. ${esc(prev.title)}</a>` : '<span></span>'}
